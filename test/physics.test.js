@@ -14,25 +14,26 @@ const fmt = (P) => { const e = euler(P); return `alt ${P.p[1].toFixed(1)} v ${P.
 let fails = 0; const check = (name, ok, info) => { console.log((ok ? 'OK  ' : 'FAIL') + ' ' + name + '  | ' + info); if (!ok) fails++; };
 S.env.windSpeed = 0; S.env.turb = 0; S.env.thermals = false;
 
-for (const id of ['trainer', 'aerobat', 'glider']) {
+const V0 = { trainer: 15, aerobat: 15, glider: 11, jet: 22 }; // rozumná cestovní rychlost
+for (const id of ['trainer', 'aerobat', 'glider', 'jet']) {
   console.log('--- ' + id);
   // 1) hands-off
-  let P = air(id, id === 'glider' ? 11 : 15);
+  let P = air(id, V0[id]);
   const thr = id === 'glider' ? 0 : 0.5;
   const trace = [];
   run(P, 30, (t) => { if (Math.abs(t % 5) < dt) trace.push(fmt(P)); return { thr }; });
   trace.forEach(l => console.log('   ' + l));
-  check('hands-off 30 s', !P.crashed && P.airspeed > 6 && P.airspeed < 35 && Math.abs(euler(P).roll) < 60, fmt(P));
+  check('hands-off 30 s', !P.crashed && P.airspeed > 6 && P.airspeed < (id === 'jet' ? 50 : 35) && Math.abs(euler(P).roll) < 60, fmt(P));
   // 2) výškovka nahoru
-  P = air(id); run(P, 2, () => ({ thr: 0.5 })); let p0 = euler(P).pitch;
+  P = air(id, V0[id]); run(P, 2, () => ({ thr: 0.5 })); let p0 = euler(P).pitch;
   run(P, 0.6, () => ({ thr: 0.5, ele: 0.6 }));
   check('výškovka nahoru → nos nahoru', euler(P).pitch > p0 + 5, `pitch ${p0.toFixed(1)} → ${euler(P).pitch.toFixed(1)}`);
   // 3) křidélka doprava
-  P = air(id); run(P, 2, () => ({ thr: 0.5 }));
+  P = air(id, V0[id]); run(P, 2, () => ({ thr: 0.5 }));
   run(P, 0.6, () => ({ thr: 0.5, ail: 0.6 }));
   check('křidélka doprava → náklon doprava', euler(P).roll > (id === 'glider' ? 10 : 15), `roll ${euler(P).roll.toFixed(1)}`);
   // 4) směrovka doprava
-  P = air(id); run(P, 2, () => ({ thr: 0.5 })); let h0 = euler(P).hdg;
+  P = air(id, V0[id]); run(P, 2, () => ({ thr: 0.5 })); let h0 = euler(P).hdg;
   run(P, 1.0, () => ({ thr: 0.5, rud: 0.7 }));
   let dh = euler(P).hdg - h0; if (dh > 180) dh -= 360; if (dh < -180) dh += 360;
   check('směrovka doprava → zatáčí doprava (hdg roste)', dh > 3, `Δhdg ${dh.toFixed(1)}`);
@@ -45,14 +46,14 @@ for (const id of ['trainer', 'aerobat', 'glider']) {
   check('pád a vybrání', !P.crashed && P.p[1] > 20 && P.airspeed > 7, `po přetažení alt ${stallAlt.toFixed(1)}, po vybrání ${fmt(P)}`);
 }
 // 6) vzlet z dráhy
-for (const id of ['trainer', 'aerobat']) {
+for (const id of ['trainer', 'aerobat', 'jet']) {
   const P = S.create(id); run(P, 1, () => ({}));
   const x0 = P.p[0]; let liftX = null;
   run(P, 12, (t) => { if (liftX === null && P.agl > 0.6) liftX = P.p[0]; return { thr: 1, ele: P.airspeed > 9 ? Math.max(-0.5, Math.min(0.5, (12 - euler(P).pitch) * 0.04)) : 0, ail: Math.max(-0.5, Math.min(0.5, -euler(P).roll * 0.03)) }; });
   check(id + ' vzlet do 150 m dráhy', liftX !== null && Math.abs(liftX - x0) < 150 && !P.crashed, `rozjezd ${liftX === null ? '∞' : Math.abs(liftX - x0).toFixed(0)} m, pak ${fmt(P)}`);
 }
 // 7) stání na zemi bez plynu
-for (const id of ['trainer', 'aerobat']) {
+for (const id of ['trainer', 'aerobat', 'jet']) {
   const P = S.create(id); run(P, 5, () => ({}));
   check(id + ' stojí v klidu', !P.crashed && Math.hypot(...P.v) < 0.05 && Math.abs(P.w[0]) < 0.01, fmt(P) + ' agl ' + P.agl.toFixed(3));
 }
@@ -74,7 +75,7 @@ for (const id of ['trainer', 'aerobat']) {
     if (clear < 1.5 || pil > 230 || field > 220 || z > 10) check(`${id} kroužek ${i + 1} na rozumném místě`, false, `spodek ${clear.toFixed(1)} m nad zemí, od pilota ${pil.toFixed(0)} m, pole ${field.toFixed(0)}`);
   }
   // START leží ve směru vzletu: rovné stoupání po vzletu jím proletí (oba směry vzletu)
-  for (const east of [false, true]) for (const id of ['trainer', 'aerobat', 'glider']) {
+  for (const east of [false, true]) for (const id of ['trainer', 'aerobat', 'glider', 'jet']) {
     const opts = east ? { x: -70, yaw: 0, handX: -2 } : { x: 70, yaw: Math.PI, handX: 2 }, hit = {};
     const P = S.create(id, opts), sgn = east ? 1 : -1;
     for (let i = 0; i < 600 * 15; i++) {

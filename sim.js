@@ -112,6 +112,19 @@
       hull: [[0.44, 0, 0], [-1.05, 0.05, 0], [-1.06, 0.3, 0], [-0.02, 0.2, 1.2], [-0.02, 0.2, -1.2],
         [-0.98, 0.05, 0.23], [-0.98, 0.05, -0.23]],
       launch: 'hand', trimV: 10
+    },
+    jet: {
+      name: 'Stíhačka', desc: 'Proudová stíhačka s dmychadlem a šípovým křídlem. Rychlá a hbitá, bez vrtule ale nemá ofukované kormidlo.',
+      mass: 1.5, I: [0.045, 0.14, 0.12],
+      wing: { x: 0.12, y: -0.01, span: 0.92, chord: 0.3, inc: 1.0, dih: 1, sweep: 35, panels: 2, ailFrom: 1, ailMax: 16, stall: 17, cd0: 0.012, sym: true },
+      stab: { x: -0.6, y: 0.0, span: 0.52, chord: 0.16, inc: 0, max: 16 },
+      fin: { x: -0.58, y: 0.16, h: 0.2, chord: 0.2, max: 25 },
+      motor: { x: -0.66, Tmax: 16, vp: 90, D: 0.09, jet: true }, // dmychadlo: tah s rychlostí skoro neklesá, proud jde za ocas
+      body: [0.004, 0.06, 0.06],
+      gear: [[0.36, -0.15, 0, 1], [-0.07, -0.15, 0.14, 0], [-0.07, -0.15, -0.14, 0]], torque: 0, steer: 20,
+      hull: [[0.64, 0.0, 0], [-0.7, 0.02, 0], [-0.68, 0.28, 0], [-0.21, -0.01, 0.46], [-0.21, -0.01, -0.46],
+        [-0.76, 0.0, 0.26], [-0.76, 0.0, -0.26], [0.3, -0.06, 0], [-0.4, -0.05, 0], [0.28, 0.1, 0]],
+      launch: 'runway', trimV: 20
     }
   };
 
@@ -124,7 +137,7 @@
     const wing = S.filter(s => s.wing), stab = S.filter(s => s.dw);
     const Sw = wing.reduce((a, s) => a + s.area, 0), St = stab.reduce((a, s) => a + s.area, 0);
     const q = 0.5 * RHO * def.trimV ** 2, W = def.mass * GRAV;
-    let CLw = W / (q * Sw), xw = wing[0].r[0], xt = stab[0].r[0];
+    let CLw = W / (q * Sw), xw = wing.reduce((a, s) => a + s.r[0] * s.area, 0) / Sw, xt = stab[0].r[0];
     for (let it = 0; it < 4; it++) {
       const Mw = CLw * q * Sw * xw + (wing[0].cm0 || 0) * q * Sw * wing[0].chord;
       const Lt = -Mw / xt;
@@ -137,20 +150,21 @@
   }
   function build(def) {
     const S = [], w = def.wing, AR = w.span / w.chord, half = w.span / 2, pw = half / w.panels;
+    const wk = def.motor.jet ? 0 : 1, sw = Math.tan((w.sweep || 0) * D2R); // proud dmychadla nic neofukuje
     for (const s of [1, -1]) for (let i = 0; i < w.panels; i++) {
       const zc = s * (i + 0.5) * pw, G = w.dih * D2R;
-      S.push(surf([w.x, w.y + Math.abs(zc) * Math.tan(G), zc], [1, 0, 0], [0, Math.cos(G), -s * Math.sin(G)], pw * w.chord, AR, {
+      S.push(surf([w.x - Math.abs(zc) * sw, w.y + Math.abs(zc) * Math.tan(G), zc], [1, 0, 0], [0, Math.cos(G), -s * Math.sin(G)], pw * w.chord, AR, {
         inc: w.inc * D2R, stall: w.stall * D2R, cd0: w.cd0, tau: 0.42,
-        ctrl: i >= w.ailFrom ? ['ail', -s * w.ailMax * D2R] : null, wash: i === 0 ? 0.3 : 0, cm0: w.sym ? 0 : -0.05, chord: w.chord, wing: true
+        ctrl: i >= w.ailFrom ? ['ail', -s * w.ailMax * D2R] : null, wash: i === 0 ? 0.3 * wk : 0, inner: i === 0, cm0: w.sym ? 0 : -0.05, chord: w.chord, wing: true
       }));
     }
     const st = def.stab, sAR = st.span / st.chord;
     for (const s of [1, -1]) S.push(surf([st.x, st.y, s * st.span / 4], [1, 0, 0], [0, 1, 0], st.span * st.chord / 2, sAR, {
-      inc: st.inc * D2R, ctrl: ['ele', -st.max * D2R], wash: 0.4, stall: 18 * D2R, dw: 2 / (Math.PI * AR) }));
+      inc: st.inc * D2R, ctrl: ['ele', -st.max * D2R], wash: 0.4 * wk, stall: 18 * D2R, dw: 2 / (Math.PI * AR) }));
     trimStab(def, S);
     const fn = def.fin;
     S.push(surf([fn.x, fn.y, 0], [1, 0, 0], [0, 0, 1], fn.h * fn.chord, 2 * fn.h / fn.chord, {
-      ctrl: ['rud', -fn.max * D2R], wash: 0.6, stall: 20 * D2R }));
+      ctrl: ['rud', -fn.max * D2R], wash: 0.6 * wk, stall: 20 * D2R }));
     const n = def.gear.length, m = def.mass;
     const contacts = [];
     for (const g of def.gear) {
@@ -250,7 +264,7 @@
       cross(s.r, F, tC); Mb[0] += tC[0]; Mb[1] += tC[1]; Mb[2] += tC[2];
       if (s.cm0) Mb[2] += s.cm0 * qd * s.chord;
       if (s.wing) { clSum += CL * s.area; aSum += s.area; }
-      if (s.wing && s.r[2] > 0 && s.wash) P.alpha = al;
+      if (s.wing && s.r[2] > 0 && s.inner) P.alpha = al;
     }
     qrot(q, Fb, tA); Fw[0] += tA[0]; Fw[1] += tA[1]; Fw[2] += tA[2];
     // kontakt se zemí
@@ -265,7 +279,7 @@
       if (!P.crashed) {
         if (c.kind === 'hull' && -vn > 3.2) crash(P, 'Náraz do země (' + (-vn).toFixed(1) + ' m/s)');
         else if (c.kind !== 'hull' && -vn > 4.5) crash(P, 'Tvrdé přistání — podvozek to nevydržel');
-        else if (c.kind === 'hull' && c.r[0] > 0.4 && Math.abs(c.r[1]) > 0.1 && P.rpm > 0.15) crash(P, 'Vrtule zasáhla zem');
+        else if (c.kind === 'hull' && !def.motor.jet && c.r[0] > 0.4 && Math.abs(c.r[1]) > 0.1 && P.rpm > 0.15) crash(P, 'Vrtule zasáhla zem');
       }
       let fn = c.k * pen - c.c * vn; if (fn < 0) fn = 0;
       const vt = [vp[0] - vn * N[0], vp[1] - vn * N[1], vp[2] - vn * N[2]];

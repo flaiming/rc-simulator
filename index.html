@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RC letecký simulátor</title>
-<meta name="description" content="3D simulátor RC letadel v prohlížeči. Trenér, akrobat a větroň, realistická fyzika, vítr, termika i svah. Ovládání klávesnicí, gamepadem nebo RC vysílačkou.">
+<meta name="description" content="3D simulátor RC letadel v prohlížeči. Trenér, akrobat, větroň a stíhačka, realistická fyzika, vítr, termika i svah. Ovládání klávesnicí, gamepadem nebo RC vysílačkou.">
 <meta name="theme-color" content="#0c1712">
 <link rel="canonical" href="https://rc.oram.cz/">
 <meta property="og:type" content="website">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="rc.oram.cz">
 <meta property="og:url" content="https://rc.oram.cz/">
 <meta property="og:title" content="RC letecký simulátor">
-<meta property="og:description" content="Zalétejte si s RC modelem přímo v prohlížeči: trenér, akrobat i větroň, termika, svah, gamepad i RC vysílačka.">
+<meta property="og:description" content="Zalétejte si s RC modelem přímo v prohlížeči: trenér, akrobat, větroň i stíhačka, termika, svah, gamepad i RC vysílačka.">
 <meta property="og:image" content="https://rc.oram.cz/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -20,7 +20,7 @@
 <meta property="og:image:alt" content="Červenobílý RC model letadla v náklonu nad zeleným kopcem s lesem, vlevo nápis RC letecký simulátor">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="RC letecký simulátor">
-<meta name="twitter:description" content="Zalétejte si s RC modelem přímo v prohlížeči: trenér, akrobat i větroň, termika, svah, gamepad i RC vysílačka.">
+<meta name="twitter:description" content="Zalétejte si s RC modelem přímo v prohlížeči: trenér, akrobat, větroň i stíhačka, termika, svah, gamepad i RC vysílačka.">
 <meta name="twitter:image" content="https://rc.oram.cz/og.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1712'/%3E%3Cpath d='M8 30h48v5H8zM28 14h6l2 40h-10zM22 50h18v4H22z' fill='%23fff'/%3E%3Cpath d='M8 30h10v5H8zM46 30h10v5H46z' fill='%23ff7a1a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -73,27 +73,27 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#1b0c00;font-weig
 .card p{margin:0 0 8px;color:var(--mute);max-width:62ch}
 .card.intro{width:min(840px,100%)}
 .card .lead{font-size:16px}
-.models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+.models{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 4px}
 #mDesc{display:none;margin:6px 0 0}
-.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}
-.pick h3{margin-top:14px}.pick .hint{margin:6px 0 0}.pick .hint .status{font-size:13px}
-.row.nm{margin-top:0;flex-wrap:nowrap}.row.nm input{flex:1}
-.go{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin:20px 0 4px}
+.go{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin:18px 0 4px}
 .go #bGo{min-height:50px;padding:0 34px;font-size:18px;border-radius:12px}
+.go .st{display:flex;flex-direction:column;gap:2px;flex:1 1 220px}.go .status{font-size:13px}
 .go .status:empty{display:none}
-.small-only,.rot,.touch-only{display:none}
+.rot,.touch-only{display:none}
+.ctl{margin-top:14px;border-top:1px solid var(--line)}.ctl h3{margin-top:14px}
 details{border-top:1px solid var(--line);margin-top:14px}
-details+details{margin-top:0}
 summary{cursor:pointer;padding:12px 0;font:600 19px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.02em;list-style:none;display:flex;align-items:center;gap:8px}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);margin-left:2px}
 details[open] summary::after{transform:rotate(-135deg) translateX(-2px)}
-details>:last-child{margin-bottom:14px}
-.models button{height:auto;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px;border-radius:14px}
+details>:last-child{margin-bottom:14px}details .seg{flex-wrap:wrap}table.score{max-width:520px}
+.models button{height:auto;padding:10px 12px 12px;text-align:left;display:flex;flex-direction:column;gap:4px;border-radius:14px}
+.models .thumb{display:block;width:100%;aspect-ratio:16/9;margin-bottom:2px}.models .thumb img{display:block;width:100%;height:100%;object-fit:contain}
 .models button b{font:600 20px/1.1 "Barlow Condensed",sans-serif}.models button small{color:var(--mute);font-size:13px;line-height:1.35}
 .models button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;font-size:14px;color:var(--mute)}
-.keys b{color:var(--ink);display:inline-block;min-width:92px}
+.keys b{color:var(--ink)}.keys b:first-child{display:inline-block;min-width:92px}
+.keys.touch-only{display:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .status{font-size:14px;color:var(--mute)}.status.ok{color:var(--ok)}
 .set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 78px;gap:8px 12px;align-items:center}
@@ -106,10 +106,10 @@ select{min-height:36px;border-radius:8px;border:1px solid var(--line);background
 table.gp{width:100%;border-collapse:collapse;font-size:14px}table.gp td{padding:4px 6px;border-bottom:1px solid var(--line)}
 .axes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:8px}
 .ax{font-size:12px;color:var(--mute)}.ax div{height:8px;border-radius:4px;background:rgba(255,255,255,.1);position:relative;overflow:hidden}.ax div i{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--acc)}
-table.score{margin-top:10px;max-width:520px}table.score th{font-weight:600;text-align:left;padding:4px 6px;color:var(--mute);font-size:13px;border-bottom:1px solid var(--line)}
+table.score{margin-top:10px}table.score th{font-weight:600;text-align:left;padding:4px 6px;color:var(--mute);font-size:13px;border-bottom:1px solid var(--line)}
 table.score td.cur{color:var(--acc);font-weight:600}table.score td.num{font-size:16px}
 .hint{font-size:13px;color:var(--mute);margin-top:6px}
-.origin{margin:0;padding-top:14px;border-top:1px solid var(--line)}
+.origin{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line)}
 .origin figcaption{font-size:13px;color:var(--mute)}
 .origin blockquote{margin:6px 0 0;padding:8px 12px;border-left:3px solid var(--acc);background:rgba(255,255,255,.05);border-radius:0 8px 8px 0;font-size:15px;color:var(--ink);font-style:italic}
 #mp{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:6px 12px 7px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);min-width:190px;max-width:240px}
@@ -124,7 +124,8 @@ table.score td.cur{color:var(--acc);font-weight:600}table.score td.num{font-size
 input.name{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#14231c;padding:0 12px;width:min(260px,100%);-webkit-user-select:text;user-select:text}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#16291f;color:var(--ink);font:600 22px "Barlow Condensed",sans-serif;text-align:center;padding:20px}
 @media(max-width:700px){
-  .keys{grid-template-columns:minmax(0,1fr)}.pick{grid-template-columns:minmax(0,1fr)}
+  .keys{grid-template-columns:minmax(0,1fr)}
+  .models{gap:6px}.models button{padding:6px 6px 8px}.models .kn{display:none}.models button b{font-size:17px}table.score{font-size:13px}
   .stk{width:128px;height:128px;bottom:12px}#help{display:none}
   #tele{padding:7px 10px;min-width:0}#race{padding:6px 10px;min-width:0}#race .rt{font-size:26px}#race .rs{max-width:170px}#tele dd{font-size:15px}#tele h2{font-size:16px}#tele .wind{display:none}
   #bar button{min-height:38px;padding:0 10px;font-size:14px}
@@ -137,23 +138,23 @@ input.name{min-height:40px;border-radius:10px;border:1px solid var(--line);backg
   #mp{padding:3px 10px;min-width:150px}#mp ul{display:none}
   #race{padding:4px 10px 5px;min-width:150px}#race .rt{font-size:22px}#race .rs{font-size:12px;max-width:160px}#race .rh{font-size:12px}
 }
-/* malé displeje: v liště jen Menu, kamera a Znovu, zbytek je v menu; úvod se vejde na jednu obrazovku */
+/* malé displeje: v liště jen Menu, kamera a Znovu, zbytek je v menu; v úvodu je Vzlétnout hned pod modely */
 @media(max-width:700px),(max-height:520px){
-  #bCrs,#bSet,#bCam .cl{display:none}.small-only{display:inline-block}
-  .models{gap:8px;margin-top:12px}.models button{padding:8px 10px}.models button small{display:none}#mDesc{display:block}
+  #bCrs,#bSet,#bCam .cl{display:none}
+  .models{gap:6px;margin-top:12px}.models button small{display:none}#mDesc{display:block}
   .go{position:sticky;bottom:calc(-1 * max(16px,env(safe-area-inset-bottom)));margin:14px -4px 0;padding:10px 4px max(10px,env(safe-area-inset-bottom));background:rgba(10,22,17,.94);border-radius:10px;z-index:1}
   .go #bGo{flex:1 0 150px;max-width:320px}.go .rot{flex-basis:100%;margin-top:-4px}
 }
 @media(max-height:520px){
   .card.intro{padding:14px 18px}.card.intro h1{font-size:28px;margin-bottom:0}.card .lead{display:none}
-  .pick h3{margin-top:10px;margin-bottom:6px}
+  .models .thumb{aspect-ratio:auto;height:52px}.ctl h3{margin-top:10px;margin-bottom:6px}
   #tele{display:flex;align-items:center;gap:12px;min-width:0}#tele h2{margin:0}
   #tele dl{grid-template-columns:none;grid-template-rows:auto auto;grid-auto-flow:column;gap:0 10px}
   #tele dt{font-size:11px;line-height:1.1}#tele dd{text-align:left}
 }
 /* dotykové displeje: bez nápovědy ke klávesnici, větší páky, iOS nezvětšuje stránku při psaní */
 @media(hover:none) and (pointer:coarse){
-  #help,.kb-only,#gpStat1:not(.ok){display:none}.touch-only{display:grid}
+  #help,.kb-only,#gpStat1:not(.ok){display:none}.touch-only,.keys.touch-only{display:grid}
   input.name{font-size:16px}
   .stk{width:clamp(120px,36vmin,170px);height:clamp(120px,36vmin,170px)}.stk i{width:36px;height:36px;margin:-18px 0 0 -18px}
 }
@@ -207,21 +208,9 @@ input.name{min-height:40px;border-radius:10px;border:1px solid var(--line);backg
     <p class="lead">Travní letiště pod zalesněným hřebenem, model řídíte dvěma pákami jako skutečnou vysílačkou. Přetáhnete ho, roztočíte do vývrtky i chytíte termiku.</p>
     <div class="models" id="models"></div>
     <p class="hint" id="mDesc"></p>
-    <div class="pick">
-      <div>
-        <h3><label for="nm1">Vaše jméno</label></h3>
-        <div class="row nm"><input id="nm1" class="name" maxlength="20" autocomplete="off" spellcheck="false"><button id="dice1" title="Vylosovat jiné jméno">Náhodné</button></div>
-        <p class="hint"><span class="status" id="mpStat1"></span> Pod tímhle jménem vás uvidí ostatní.</p>
-      </div>
-      <div>
-        <h3>Dráha s kroužky</h3>
-        <div class="seg" id="crsSeg"></div>
-        <p class="hint" id="crsDesc"></p>
-      </div>
-    </div>
-    <div class="go"><button class="pri" id="bGo">Vzlétnout</button><button id="bSet2" class="small-only">Nastavení</button><span class="status" id="gpStat1"></span><span class="hint rot">Na šířku se létá líp.</span></div>
-    <details>
-      <summary>Ovládání</summary>
+    <div class="go"><button class="pri" id="bGo">Vzlétnout</button><button id="bSet2">Nastavení</button><div class="st"><span class="status" id="mpStat1"></span><span class="status" id="gpStat1"></span><span class="hint rot">Na šířku se létá líp.</span></div></div>
+    <section class="ctl">
+      <h3>Ovládání</h3>
       <div class="keys kb-only">
         <div><b>↓ / ↑</b> přitáhnout / potlačit</div>
         <div><b>← / →</b> křidélka</div>
@@ -230,30 +219,31 @@ input.name{min-height:40px;border-radius:10px;border:1px solid var(--line);backg
         <div><b>R</b> restart, <b>C</b> kamera</div>
         <div><b>T</b> dráha s kroužky</div>
         <div><b>E</b> malé výchylky, <b>K</b> kouř</div>
-        <div><b>P</b> pauza</div>
+        <div><b>P</b> pauza, <b>1–4</b> model</div>
       </div>
       <div class="keys touch-only">
         <div><b>Levá páka</b> plyn (drží polohu) a směrovka</div>
         <div><b>Pravá páka</b> výškovka a křidélka</div>
       </div>
       <p class="hint">Páky v dolních rozích jdou tahat myší i prstem (režim 2: plyn vlevo, režim 1 přepnete v Nastavení). Gamepad (třeba 8BitDo) i RC vysílačku připojenou přes USB nastavíte taky v Nastavení.</p>
-    </details>
+    </section>
     <details>
       <summary>Kroužky a nejlepší časy</summary>
-      <p>Proletem prvním kroužkem se spustí stopky, posledním se zastaví. Kroužky se musí proletět popořadě, oranžový je na řadě. Havárie pokus zruší.</p>
+      <div class="seg" id="crsSeg"></div>
+      <p class="hint" id="crsDesc"></p>
       <table class="gp score" id="scoreTab"></table>
+      <p class="hint">Proletem prvním kroužkem se spustí stopky, posledním se zastaví. Kroužky se musí proletět popořadě, oranžový je na řadě. Havárie pokus zruší.</p>
       <div class="row" style="margin-top:8px"><button id="bClr">Smazat časy</button></div>
     </details>
-    <figure class="origin">
-      <figcaption>Simulátor vygeneroval Claude (Anthropic). Původní zadání znělo:</figcaption>
-      <blockquote>„udelej mi telecky 3d simulator ktery bude bezet v prohlizeci. Neco jako FMS jestli znas“</blockquote>
-    </figure>
   </div>
 </div>
 
 <div class="ovl" id="settings">
   <div class="card">
     <h1>Nastavení</h1>
+    <h3><label for="nm2">Vaše jméno</label></h3>
+    <div class="row" style="margin-top:0"><input id="nm2" class="name" maxlength="20" autocomplete="off" spellcheck="false"><button id="dice2" title="Vylosovat jiné jméno">Náhodné</button><span class="status" id="mpStat2"></span></div>
+    <p class="hint">Pod tímhle jménem vás uvidí ostatní piloti. Jejich modely jsou jen pro podívanou, nesrazíte se s nimi, a vítr si nastavuje každý sám.</p>
     <h3>Počasí</h3>
     <div class="set">
       <label for="sWd">Vítr od</label><input type="range" id="sWd" min="0" max="345" step="15"><output id="oWd"></output>
@@ -286,10 +276,11 @@ input.name{min-height:40px;border-radius:10px;border:1px solid var(--line);backg
       <div class="axes" id="gpAxes"></div>
       <div class="row"><button id="bCal">Kalibrovat</button><span class="hint" id="calHint">Kalibrace: klikněte, projeďte všemi pákami do krajních poloh a klikněte na Hotovo.</span></div>
     </div>
-    <h3>Multiplayer</h3>
-    <div class="row" style="margin-top:0"><input id="nm2" class="name" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Vaše jméno"><button id="dice2" title="Vylosovat jiné jméno">Náhodné</button><span class="status" id="mpStat2"></span></div>
-    <p class="hint">Modely ostatních jsou jen pro podívanou, nesrazíte se s nimi. Vítr si nastavuje každý sám.</p>
     <div class="row"><button class="pri" id="bSetClose">Hotovo</button></div>
+    <figure class="origin">
+      <figcaption>Simulátor vygeneroval Claude (Anthropic). Původní zadání znělo:</figcaption>
+      <blockquote>„udelej mi telecky 3d simulator ktery bude bezet v prohlizeci. Neco jako FMS jestli znas“</blockquote>
+    </figure>
   </div>
 </div>
 
@@ -464,7 +455,9 @@ const sock = new THREE.Group();
 const STYLE = {
   trainer: { main: '#f4f1ea', acc: '#e33a2c', fus: [[0.47, 0.15, 0.12, 0.02], [-0.92, 0.05, 0.035, 0.07]], canopy: [0.14, 0.12, 0.2] },
   aerobat: { main: '#1f5fbf', acc: '#ffb000', fus: [[0.43, 0.16, 0.13, 0.02], [-0.9, 0.05, 0.035, 0.06]], canopy: [0.05, 0.1, 0.18] },
-  glider: { main: '#f6f6f2', acc: '#ff6a00', fus: [[0.45, 0.1, 0.08, 0.0], [-0.15, 0.05, 0.045, 0.02], [-1.08, 0.025, 0.02, 0.06]], canopy: [0.2, 0.05, 0.16] }
+  glider: { main: '#f6f6f2', acc: '#ff6a00', fus: [[0.45, 0.1, 0.08, 0.0], [-0.15, 0.05, 0.045, 0.02], [-1.08, 0.025, 0.02, 0.06]], canopy: [0.2, 0.05, 0.16] },
+  // kabina: [x, výška, délka, y, šířka]; eye: poloha kamery z kabiny [x, y]
+  jet: { main: '#9aa6b2', acc: '#ff7a1a', fus: [[0.64, 0.02, 0.02, 0.0], [0.44, 0.085, 0.08, 0.0], [0.2, 0.12, 0.12, 0.005], [-0.42, 0.11, 0.12, 0.01], [-0.66, 0.08, 0.08, 0.01]], canopy: [0.27, 0.05, 0.15, 0.06, 0.042], eye: [0.3, 0.12] }
 };
 const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5, metalness: 0.05 }, o));
 function mesh(g, m, x = 0, y = 0, z = 0) { const me = new THREE.Mesh(g, m); me.position.set(x, y, z); me.castShadow = true; me.receiveShadow = true; return me; }
@@ -473,15 +466,37 @@ function segment(a, b, m) { // zužující se trup mezi dvěma průřezy [x, vý
   for (let i = 0; i < p.count; i++) { const s = p.getX(i) > 0 ? a : b; p.setXYZ(i, s[0], s[3] + p.getY(i) * s[1], p.getZ(i) * s[2]); }
   g.computeVertexNormals(); return mesh(g, m);
 }
+// plochý díl z půdorysu: body [x, z] (nebo [x, y] pro svislé plochy), tloušťka th
+function plate(pts, th, m, vertical) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: th, bevelEnabled: false });
+  if (vertical) g.translate(0, 0, -th / 2); else { g.rotateX(Math.PI / 2); g.translate(0, th / 2, 0); } // půdorys: tvar y → z, výška → −y
+  return mesh(g, m);
+}
+// šípové lichoběžníkové křídlo, křidélka na vnější polovině odtokové hrany (osa závěsu je šikmá)
+function sweptWing(root, def, M, A, parts) {
+  const w = def.wing, half = w.span / 2, tS = Math.tan(w.sweep * D2R), cr = w.chord * 1.4, ct = w.chord * 0.53, th = 0.016, z0 = half * 0.5;
+  const ch = z => cr + (ct - cr) * z / half, xq = z => w.x - z * tS;
+  const le = z => xq(z) + 0.25 * ch(z), te = z => xq(z) - 0.75 * ch(z), hi = z => te(z) + 0.24 * ch(z);
+  for (const s of [1, -1]) {
+    const hg = new THREE.Group(); hg.position.y = w.y; hg.rotation.x = -s * w.dih * D2R; root.add(hg);
+    hg.add(plate([[le(0), 0], [le(half), s * half], [hi(half), s * half], [hi(z0), s * z0], [te(z0), s * z0], [te(0), 0]], th, M));
+    const px = hi(z0), pz = s * z0, phi = Math.atan2(s * (hi(half) - hi(z0)), half - z0);
+    const ag = plate([[hi(z0), s * z0], [hi(half), s * half], [te(half), s * half], [te(z0), s * z0]], th * 0.7, A);
+    ag.geometry.translate(-px, 0, -pz); ag.geometry.rotateY(-phi);
+    const pv = new THREE.Group(); pv.position.set(px, 0, pz); pv.rotation.y = phi; pv.add(ag); hg.add(pv);
+    parts.ail.push([pv, -s * w.ailMax * D2R]);
+  }
+}
 let craft = null;
 function buildCraft(id, mainCol) {
-  const def = S.MODELS[id], st = STYLE[id], root = new THREE.Group(), parts = { ail: [], ele: [], rud: [] };
+  const def = S.MODELS[id], st = STYLE[id], root = new THREE.Group(), parts = { ail: [], ele: [], rud: [] }, jet = !!def.motor.jet;
   const M = std(mainCol || st.main), A = std(st.acc), DK = std('#1d1f22', { roughness: 0.7 }), GL = std('#1b2733', { roughness: 0.15, metalness: 0.3 });
   for (let i = 0; i < st.fus.length - 1; i++) root.add(segment(st.fus[i], st.fus[i + 1], M));
-  const cn = st.canopy, can = mesh(new THREE.SphereGeometry(1, 16, 10), GL, cn[0], st.fus[0][3] + st.fus[0][1] * 0.45, 0); can.scale.set(cn[2], cn[1], st.fus[0][2] * 0.42); root.add(can);
+  const cn = st.canopy, can = mesh(new THREE.SphereGeometry(1, 16, 10), GL, cn[0], cn[3] ?? st.fus[0][3] + st.fus[0][1] * 0.45, 0); can.scale.set(cn[2], cn[1], cn[4] ?? st.fus[0][2] * 0.42); root.add(can);
   // křídlo
   const w = def.wing, half = w.span / 2, pw = half / w.panels, th = Math.max(0.018, w.chord * 0.11);
-  for (const s of [1, -1]) {
+  if (w.sweep) sweptWing(root, def, M, A, parts);
+  else for (const s of [1, -1]) {
     const hg = new THREE.Group(); hg.position.set(w.x, w.y, 0); hg.rotation.x = -s * w.dih * D2R; root.add(hg);
     for (let i = 0; i < w.panels; i++) {
       const zc = s * (i + 0.5) * pw, tip = i === w.panels - 1, mat = tip && id !== 'aerobat' ? A : M;
@@ -493,22 +508,43 @@ function buildCraft(id, mainCol) {
       } else hg.add(mesh(new THREE.BoxGeometry(w.chord, th, pw), mat, -0.25 * w.chord, 0, zc));
     }
   }
-  // VOP
-  const sp = def.stab, sg = new THREE.Group(); sg.position.set(sp.x, sp.y, 0); root.add(sg);
-  sg.add(mesh(new THREE.BoxGeometry(sp.chord * 0.65, 0.012, sp.span), id === 'glider' ? M : A, -0.25 * sp.chord + 0.175 * sp.chord, 0, 0));
-  const ep = new THREE.Group(); ep.position.x = -0.4 * sp.chord; ep.add(mesh(new THREE.BoxGeometry(sp.chord * 0.35, 0.008, sp.span * 0.98), A, -0.175 * sp.chord, 0, 0)); sg.add(ep);
-  parts.ele.push([ep, -sp.max * D2R]);
-  // SOP
-  const fn = def.fin, fg = new THREE.Group(); fg.position.set(fn.x, fn.y, 0); root.add(fg);
-  fg.add(mesh(new THREE.BoxGeometry(fn.chord * 0.6, fn.h, 0.01), A, -0.25 * fn.chord + 0.2 * fn.chord, 0, 0));
-  const rp = new THREE.Group(); rp.position.x = -0.35 * fn.chord; rp.add(mesh(new THREE.BoxGeometry(fn.chord * 0.4, fn.h * 0.98, 0.008), M, -0.2 * fn.chord, 0, 0)); fg.add(rp);
-  parts.rud.push([rp, -fn.max * D2R]);
-  // motor a vrtule
-  const mo = def.motor, sc = mesh(new THREE.ConeGeometry(0.035, 0.07, 16), A, mo.x + 0.035, st.fus[0][3], 0); sc.rotation.z = -Math.PI / 2; root.add(sc);
-  const prop = new THREE.Group(); prop.position.set(mo.x, st.fus[0][3], 0);
-  const blades = new THREE.Group(); blades.add(mesh(new THREE.BoxGeometry(0.006, mo.D, 0.022), DK)); prop.add(blades);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(mo.D / 2, 32), new THREE.MeshBasicMaterial({ color: '#222', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
-  disc.rotation.y = Math.PI / 2; prop.add(disc); root.add(prop);
+  const sp = def.stab, fn = def.fin, mo = def.motor;
+  if (jet) {
+    // celopohyblivá šípová VOP, šípová SOP se směrovkou dole, vstupy vzduchu a tryska
+    const ep = new THREE.Group(); ep.position.set(sp.x, sp.y, 0); root.add(ep);
+    const tS = Math.tan(30 * D2R), r0 = 0.04, r1 = sp.span / 2 + 0.02, c0 = 0.22, c1 = 0.1, q1 = -(r1 - r0) * tS;
+    for (const s of [1, -1]) ep.add(plate([[0.25 * c0, s * r0], [q1 + 0.25 * c1, s * r1], [q1 - 0.75 * c1, s * r1], [-0.75 * c0, s * r0]], 0.01, A));
+    parts.ele.push([ep, -sp.max * D2R]);
+    const hx = -0.66, ftop = fn.y + 0.12;
+    root.add(plate([[-0.36, 0.06], [-0.6, ftop], [-0.71, ftop], [-0.71, 0.2], [hx, 0.2], [hx, 0.06]], 0.008, A, true));
+    const rp = new THREE.Group(); rp.position.x = hx; rp.add(mesh(new THREE.BoxGeometry(0.055, 0.135, 0.006), M, -0.0275, 0.1325, 0)); root.add(rp);
+    parts.rud.push([rp, -fn.max * D2R]);
+    for (const s of [1, -1]) { root.add(mesh(new THREE.BoxGeometry(0.2, 0.07, 0.04), M, 0.1, -0.02, s * 0.075)); root.add(mesh(new THREE.BoxGeometry(0.01, 0.06, 0.034), DK, 0.2, -0.02, s * 0.075)); }
+  } else {
+    // VOP
+    const sg = new THREE.Group(); sg.position.set(sp.x, sp.y, 0); root.add(sg);
+    sg.add(mesh(new THREE.BoxGeometry(sp.chord * 0.65, 0.012, sp.span), id === 'glider' ? M : A, -0.25 * sp.chord + 0.175 * sp.chord, 0, 0));
+    const ep = new THREE.Group(); ep.position.x = -0.4 * sp.chord; ep.add(mesh(new THREE.BoxGeometry(sp.chord * 0.35, 0.008, sp.span * 0.98), A, -0.175 * sp.chord, 0, 0)); sg.add(ep);
+    parts.ele.push([ep, -sp.max * D2R]);
+    // SOP
+    const fg = new THREE.Group(); fg.position.set(fn.x, fn.y, 0); root.add(fg);
+    fg.add(mesh(new THREE.BoxGeometry(fn.chord * 0.6, fn.h, 0.01), A, -0.25 * fn.chord + 0.2 * fn.chord, 0, 0));
+    const rp = new THREE.Group(); rp.position.x = -0.35 * fn.chord; rp.add(mesh(new THREE.BoxGeometry(fn.chord * 0.4, fn.h * 0.98, 0.008), M, -0.2 * fn.chord, 0, 0)); fg.add(rp);
+    parts.rud.push([rp, -fn.max * D2R]);
+  }
+  // motor a vrtule (u stíhačky tryska, disc je pak žhnutí výtoku)
+  const prop = new THREE.Group(), blades = new THREE.Group(); let disc;
+  if (jet) {
+    const y = st.fus[st.fus.length - 1][3], nz = mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.05, 18, 1, true), DK, mo.x - 0.02, y, 0); nz.rotation.z = Math.PI / 2; root.add(nz);
+    disc = new THREE.Mesh(new THREE.CircleGeometry(0.034, 24), new THREE.MeshBasicMaterial({ color: '#ffa24a', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+    disc.rotation.y = Math.PI / 2; prop.position.set(mo.x - 0.035, y, 0); prop.add(disc); root.add(prop);
+  } else {
+    const sc = mesh(new THREE.ConeGeometry(0.035, 0.07, 16), A, mo.x + 0.035, st.fus[0][3], 0); sc.rotation.z = -Math.PI / 2; root.add(sc);
+    prop.position.set(mo.x, st.fus[0][3], 0);
+    blades.add(mesh(new THREE.BoxGeometry(0.006, mo.D, 0.022), DK)); prop.add(blades);
+    disc = new THREE.Mesh(new THREE.CircleGeometry(mo.D / 2, 32), new THREE.MeshBasicMaterial({ color: '#222', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+    disc.rotation.y = Math.PI / 2; prop.add(disc); root.add(prop);
+  }
   // podvozek
   for (const g of def.gear) {
     if (g[3] === 2) continue;
@@ -517,7 +553,33 @@ function buildCraft(id, mainCol) {
     if (!tail) { const top = st.fus[0][3] - 0.04, L = top - (g[1] + r); const leg = mesh(new THREE.BoxGeometry(0.012, L, 0.012), DK, g[0], g[1] + r + L / 2, g[2] * 0.6); leg.rotation.x = -Math.atan2(g[2] * 0.4, L) * 1; root.add(leg); }
   }
   root.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  return { root, parts, blades, disc, def };
+  return { root, parts, blades, disc, def, jet };
+}
+// vrtule: listy pomalu, rychle jen kotouč; stíhačka: žhnutí trysky podle otáček
+function propVis(c, rpm, angle) {
+  if (c.jet) { c.disc.material.opacity = clamp(rpm * 1.1 - 0.08, 0, 0.9); return; }
+  c.blades.rotation.x = angle; c.blades.visible = rpm < 0.35; c.disc.material.opacity = clamp((rpm - 0.15) * 0.8, 0, 0.35);
+}
+// náhledy modelů do menu: jednou vykreslit do obrázku v samostatném malém rendereru
+function modelThumbs() {
+  const out = {}; let r = null;
+  try {
+    r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(1); r.setSize(320, 180, false);
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.outputColorSpace = THREE.SRGBColorSpace;
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 16 / 9, 0.05, 50), sph = new THREE.Sphere(), dir = new THREE.Vector3(0.85, 0.6, 1).normalize();
+    sc.add(new THREE.HemisphereLight('#dcebff', '#5d7440', 1.3));
+    const l = new THREE.DirectionalLight('#fff4e0', 2.4); l.position.set(1.5, 3, 2); sc.add(l);
+    for (const id in S.MODELS) {
+      const c = buildCraft(id); c.blades.rotation.x = 0.6; sc.add(c.root);
+      new THREE.Box3().setFromObject(c.root).getBoundingSphere(sph);
+      cam.position.copy(sph.center).addScaledVector(dir, sph.radius * 2.25); cam.lookAt(sph.center);
+      r.render(sc, cam); out[id] = r.domElement.toDataURL('image/png');
+      sc.remove(c.root); c.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    }
+  } catch (e) {}
+  if (r) { r.dispose(); r.forceContextLoss?.(); }
+  return out;
 }
 
 // ---------- kouř ----------
@@ -616,7 +678,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyK') toggleSmoke();
   else if (e.code === 'KeyT') cycleCourse();
   else if (e.code === 'KeyM') { cfg.sound = !cfg.sound; save(); $('sSo').checked = cfg.sound; }
-  else if (e.code === 'Digit1') loadModel('trainer'); else if (e.code === 'Digit2') loadModel('aerobat'); else if (e.code === 'Digit3') loadModel('glider');
+  else if (e.code === 'Digit1') loadModel('trainer'); else if (e.code === 'Digit2') loadModel('aerobat'); else if (e.code === 'Digit3') loadModel('glider'); else if (e.code === 'Digit4') loadModel('jet');
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -725,7 +787,8 @@ function updateCamera(dt) {
     if (camInit) camPos.copy(want); else camPos.lerp(want, 1 - Math.exp(-dt * 3.5));
     camera.position.copy(camPos); camLook.lerp(vP, k); camera.lookAt(camLook); camera.fov = 60;
   } else {
-    camera.position.copy(new THREE.Vector3(0.1, 0.17, 0).applyQuaternion(qP).add(vP));
+    const eye = STYLE[modelId].eye || [0.1, 0.17];
+    camera.position.copy(new THREE.Vector3(eye[0], eye[1], 0).applyQuaternion(qP).add(vP));
     camera.quaternion.copy(qP).multiply(qCock); camera.fov = 75; camLook.copy(vP);
   }
   camInit = false; camera.updateProjectionMatrix();
@@ -753,15 +816,17 @@ function updateAudio(dt, vario) {
   const t = au.ctx.currentTime, on = cfg.sound && !paused && !overlayOpen();
   const dist = Math.max(1, camera.position.distanceTo(vP)), vr = (dist - lastDist) / Math.max(dt, 1e-3); lastDist = dist;
   const dop = clamp(343 / (343 + clamp(vr, -80, 80)), 0.7, 1.4), att = cfg.cam === 'cockpit' ? 0.5 : clamp(6 / dist, 0, 1);
-  const f = (70 + P.rpm * 380) * dop;
-  au.o1.frequency.setTargetAtTime(f, t, 0.03); au.o2.frequency.setTargetAtTime(f * 2.01, t, 0.03);
-  au.lp.frequency.setTargetAtTime(500 + P.rpm * 2600, t, 0.05);
+  // stíhačka: vysoké kvílení dmychadla a šum výtoku místo bzučení vrtule
+  const jet = !!P.def.motor.jet, f = (jet ? 220 + P.rpm * 1300 : 70 + P.rpm * 380) * dop;
+  const o2t = jet ? 'triangle' : 'square'; if (au.o2.type !== o2t) au.o2.type = o2t;
+  au.o1.frequency.setTargetAtTime(f, t, 0.03); au.o2.frequency.setTargetAtTime(f * (jet ? 1.5 : 2.01), t, 0.03);
+  au.lp.frequency.setTargetAtTime(jet ? 1500 + P.rpm * 4500 : 500 + P.rpm * 2600, t, 0.05);
   // motor je slyšet jen když se točí (pod 3 % otáček plynule utichne)
-  const spin = Math.min(1, P.rpm / 0.03);
-  au.out.gain.setTargetAtTime(on && !P.crashed ? spin * (0.01 + P.rpm * 0.16) * att : 0, t, 0.05);
-  au.bp.frequency.setTargetAtTime(300 + P.airspeed * 40, t, 0.1);
+  const spin = Math.min(1, P.rpm / 0.03), live = on && !P.crashed;
+  au.out.gain.setTargetAtTime(live ? spin * (jet ? 0.006 + P.rpm * 0.06 : 0.01 + P.rpm * 0.16) * att : 0, t, 0.05);
+  au.bp.frequency.setTargetAtTime(jet ? 700 + P.rpm * 1800 + P.airspeed * 15 : 300 + P.airspeed * 40, t, 0.1);
   const sw = Math.max(0, P.airspeed - 4); // šum obtékání až od 4 m/s, ne od samotného větru na zemi
-  au.ng.gain.setTargetAtTime(on ? Math.min(0.25, sw * sw * 0.0005) * att : 0, t, 0.1);
+  au.ng.gain.setTargetAtTime(on ? Math.min(0.25, sw * sw * 0.0005 + (live && jet ? P.rpm * 0.12 : 0)) * att : 0, t, 0.1);
   const beep = on && modelId === 'glider' && vario > 0.3 && !P.onGround && (au.ctx.currentTime * (2 + vario)) % 1 < 0.5;
   au.vo.frequency.setTargetAtTime(600 + vario * 160, t, 0.02); au.vg.gain.setTargetAtTime(beep ? 0.05 : 0, t, 0.01);
 }
@@ -876,7 +941,7 @@ function courseUi() {
 }
 function renderScores() {
   const ids = Object.keys(S.MODELS);
-  $('scoreTab').innerHTML = '<tr><th>Nejlepší časy</th>' + ids.map(m => `<th>${S.MODELS[m].name}</th>`).join('') + '</tr>' +
+  $('scoreTab').innerHTML = '<tr><th>Dráha</th>' + ids.map(m => `<th>${S.MODELS[m].name}</th>`).join('') + '</tr>' +
     Object.values(S.COURSES).map(c => `<tr><td>${c.name}</td>` + ids.map(m => { const b = bestOf(c.id, m); return `<td class="num${c.id === cfg.course && m === modelId ? ' cur' : ''}">${b === undefined ? '–' : fmtT(b, 2)}</td>`; }).join('') + '</tr>').join('');
 }
 $('crsSeg').innerHTML = CRS.map(id => `<button data-v="${id}">${S.COURSES[id] ? S.COURSES[id].name : 'Volný let'}</button>`).join('');
@@ -884,7 +949,8 @@ $('crsSeg').onclick = e => { const b = e.target.closest('button'); if (b) setCou
 $('bCrs').onclick = cycleCourse;
 $('bClr').onclick = () => { if (confirm('Smazat všechny zapsané časy?')) { scores = {}; saveScores(); race.res = null; renderScores(); } };
 // výběr modelu
-$('models').innerHTML = Object.entries(S.MODELS).map(([id, m], i) => `<button data-id="${id}" aria-pressed="${id === modelId}"><b>${i + 1}. ${m.name}</b><small>${m.desc}</small></button>`).join('');
+$('models').innerHTML = Object.entries(S.MODELS).map(([id, m], i) => `<button data-id="${id}" aria-pressed="${id === modelId}"><span class="thumb"></span><b><span class="kn">${i + 1}. </span>${m.name}</b><small>${m.desc}</small></button>`).join('');
+{ const th = modelThumbs(); for (const b of $('models').children) if (th[b.dataset.id]) { const im = new Image(); im.alt = ''; im.src = th[b.dataset.id]; b.firstElementChild.append(im); } }
 $('models').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const x of $('models').children) x.setAttribute('aria-pressed', x === b); loadModel(b.dataset.id); renderScores(); });
 const touch = matchMedia('(hover:none) and (pointer:coarse)');
 function go() {
@@ -1012,10 +1078,10 @@ function mpUpdate(dt) {
     if (!vis) { r.smk.on = false; if (r.craft) r.craft.root.visible = false; r.tag.style.transform = 'translate(-9999px,0)'; continue; }
     let i = b.length - 1; while (i > 0 && b[i].ts > T) i--;
     if (i > 1) { b.splice(0, i - 1); i = 1; } // starší snímky už nejsou potřeba
-    const s0 = b[i], s1 = b[i + 1];
-    if (!r.craft || s0.m !== r.model) {
+    const s0 = b[i], s1 = b[i + 1], mid = S.MODELS[s0.m] ? s0.m : 'trainer'; // neznámý typ (jiná verze klienta) → trenér
+    if (!r.craft || mid !== r.model) {
       if (r.craft) { const tag = r.tag; dropRemote(r); r.tag = tag; $('tags').append(tag); }
-      r.model = s0.m; r.craft = buildCraft(s0.m, new THREE.Color().setHSL(r.hue / 360, 0.7, 0.55)); scene.add(r.craft.root);
+      r.model = mid; r.craft = buildCraft(mid, new THREE.Color().setHSL(r.hue / 360, 0.7, 0.55)); scene.add(r.craft.root);
       r.tag.firstChild.style.setProperty('--c', hueCss(r.hue));
     }
     const c = r.craft, root = c.root, s = s1 || s0;
@@ -1035,7 +1101,7 @@ function mpUpdate(dt) {
     }
     const dfl = { ail: s.d[0], ele: s.d[1], rud: s.d[2] };
     for (const ch of ['ail', 'ele', 'rud']) for (const [pv, g] of c.parts[ch]) { if (ch === 'rud') pv.rotation.y = -g * dfl[ch]; else pv.rotation.z = g * dfl[ch]; }
-    r.prop += s.r * 160 * dt; c.blades.rotation.x = r.prop; c.blades.visible = s.r < 0.35; c.disc.material.opacity = clamp((s.r - 0.15) * 0.8, 0, 0.35);
+    r.prop += s.r * 160 * dt; propVis(c, s.r, r.prop);
     if (s.k && !s.c && !paused) smokeEmit(r.smk, root, dt, otherPool); else r.smk.on = false;
     // jmenovka nad modelem
     r.tag.classList.toggle('down', !!s.c);
@@ -1050,7 +1116,8 @@ const pilots = n => n + ' ' + (n === 1 ? 'pilot' : n >= 2 && n <= 4 ? 'piloti' :
 function mpUi() {
   const n = mp.list.length, others = mp.list.filter(e => e.id !== mp.id);
   const st = !mp.url ? 'Multiplayer je vypnutý.' : mp.on ? (n > 1 ? 'Online ' + pilots(n) + '.' : 'Připojeno, zatím tu létáte sami.') : mp.tried ? 'Multiplayer teď není dostupný, létáte sami.' : 'Připojuji k ostatním pilotům…';
-  for (const id of ['mpStat1', 'mpStat2']) { $(id).textContent = st; $(id).classList.toggle('ok', mp.on); }
+  $('mpStat2').textContent = st; $('mpStat1').textContent = 'Létáte jako ' + cfg.name + '. ' + st;
+  for (const id of ['mpStat1', 'mpStat2']) $(id).classList.toggle('ok', mp.on);
   const key = mp.on + '|' + mp.id + '|' + cfg.name + '|' + mp.list.map(e => e.id + e.n + !!e.s).join(',');
   if (key === mp.uiKey) return; mp.uiKey = key;
   $('mp').hidden = !mp.on;
@@ -1062,20 +1129,19 @@ function mpUi() {
   others.slice(0, 7).forEach(e => row(e.n, hueCss(e.h), e.s ? '' : 'idle', e.s ? '' : 'v menu'));
   if (others.length > 7) row('a další ' + (others.length - 7), 'transparent', 'idle');
 }
-// jméno: dvě pole (úvod a nastavení), obě ukazují totéž
+// jméno (v Nastavení)
+const nameEl = $('nm2');
 function setName(v, fromInput) {
   const c = cleanName(v);
   if (c) cfg.name = c; else if (!fromInput) cfg.name = randName();
-  save(); for (const id of ['nm1', 'nm2']) if (!fromInput || document.activeElement !== $(id)) $(id).value = cfg.name;
+  save(); if (!fromInput || document.activeElement !== nameEl) nameEl.value = cfg.name;
   clearTimeout(mp.nameT); mp.nameT = setTimeout(mpSendName, 400); mpUi();
 }
-for (const k of ['1', '2']) {
-  const el = $('nm' + k); el.value = cfg.name;
-  el.addEventListener('input', () => setName(el.value, true));
-  el.addEventListener('change', () => setName(el.value, false));
-  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); el.blur(); } });
-  $('dice' + k).onclick = () => setName(randName(), false);
-}
+nameEl.value = cfg.name;
+nameEl.addEventListener('input', () => setName(nameEl.value, true));
+nameEl.addEventListener('change', () => setName(nameEl.value, false));
+nameEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); nameEl.blur(); } });
+$('dice2').onclick = () => setName(randName(), false);
 mpUi(); mpConnect();
 
 // ---------- hlavní smyčka ----------
@@ -1103,7 +1169,7 @@ function frame(now) {
   const c = craft;
   c.root.position.set(P.p[0], P.p[1], P.p[2]); c.root.quaternion.set(P.q[1], P.q[2], P.q[3], P.q[0]);
   for (const ch of ['ail', 'ele', 'rud']) for (const [pv, g] of c.parts[ch]) { if (ch === 'rud') pv.rotation.y = -g * P.dfl[ch]; else pv.rotation.z = g * P.dfl[ch]; }
-  c.blades.rotation.x = P.propAngle; c.blades.visible = P.rpm < 0.35; c.disc.material.opacity = clamp((P.rpm - 0.15) * 0.8, 0, 0.35);
+  propVis(c, P.rpm, P.propAngle);
   // rukáv
   const wv = S.windBase([0, 0, 0]); sock.rotation.set(0, Math.atan2(-wv[2], wv[0]), -(1 - Math.min(1, cfg.wind.speed / 6)) * 1.3);
   // kouř

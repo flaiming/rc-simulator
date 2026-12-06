@@ -5,11 +5,14 @@ three.js r160 z CDN.
 
 - `sim.js` — fyzikální jádro bez renderování: 6DOF, každá nosná plocha zvlášť (přetažení, vývrtky),
   vrtulový proud na ocasních plochách, downwash, automatické vyvážení VOP, kontakt se zemí,
-  vítr s turbulencí, svahové stoupání a termiky. Modely: Trenér, Akrobat, Větroň.
+  vítr s turbulencí, svahové stoupání a termiky. Modely: Trenér, Akrobat, Větroň a Stíhačka (`jet`: dmychadlo bez
+  ofukování kormidel, šípové křídlo s panely posunutými dozadu, tah s rychlostí skoro neklesá).
   Taky tři dráhy s kroužky (`COURSES`: lehká, střední, těžká) a test průletu `gateCross`.
   START leží na prodloužení vzletové dráhy; při vzletu na východ (vítr od východu) se dráha zrcadlí (`gatesE`).
 - `index.html` — scéna, modely, kamery (pilot se zoomem / za modelem / z kabiny), ovládání
   (klávesnice, virtuální páky, gamepad typu 8BitDo/Xbox se standardním rozložením, USB vysílačka s mapováním os a kalibrací), zvuk, nastavení v localStorage.
+  Úvodní menu: modely s náhledy (vykreslené při načtení do obrázků v samostatném malém rendereru), Vzlétnout a Nastavení,
+  pod tím ovládání (vždy viditelné) a sbalená sekce s výběrem dráhy a tabulkou nejlepších časů. Jméno pilota a původní zadání jsou v Nastavení.
   Na telefonu (dotyková obrazovka nebo malý displej) je v liště jen Menu, Kamera a Znovu, telemetrie na šířku jde do jednoho řádku,
   páky jsou větší a po stisku Vzlétnout se stránka přepne na celou obrazovku (kde to prohlížeč umí, iPhone ne).
   Závod v kroužcích: stopky běží od prvního do posledního kroužku, kroužky jdou popořadě, havárie pokus ruší.
@@ -17,7 +20,7 @@ three.js r160 z CDN.
 - `server/mp.py` — multiplayer relay (Python, knihovna `websockets`). Klienti posílají 10× za sekundu polohu,
   server 10× za sekundu rozešle snímek se všemi piloty. Nic nepočítá ani neukládá: modely ostatních jsou
   jen duchové bez kolizí a vítr i kroužky má každý svoje. Pilot v menu, v nastavení nebo v pauze ostatním po 3 s zmizí.
-  Jméno se na začátku vylosuje (přídavné jméno + pták), dá se změnit v úvodu i v Nastavení a ukládá se
+  Jméno se na začátku vylosuje (přídavné jméno + pták), dá se změnit v Nastavení a ukládá se
   v `rcsim.cfg`. Limity: 60 pilotů, 24 spojení z jedné IP, u IPv6 z jedné /64 (`MP_MAX`, `MP_MAX_PER_IP`), zpráva max. 1 kB.
   Když je plno, server odmítne spojení už před handshakem (HTTP 503) a klient zkouší znovu čím dál řidčeji (až po 30 s).
   Origin jen rc.oram.cz, localhost jen při přímém připojení (vývoj), ne přes nginx.
