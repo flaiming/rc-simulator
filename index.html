@@ -545,7 +545,7 @@ const ownSmoke = smokeEmitter();
 const ringGroup = new THREE.Group(); scene.add(ringGroup);
 const checkTex = canvasTex(64, 8, (x, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { x.fillStyle = (i + j) % 2 ? '#1d1f22' : '#ffffff'; x.fillRect(i * 4, j * 4, 4, 4); } }, [2, 1]);
 const poleMat = lambert('#e8e1cf');
-let rings = [];
+let rings = [], gates = [], ringFlip = null;
 function labelTex(txt) {
   return canvasTex(256, 96, (x, w, h) => {
     x.font = '700 72px "Barlow Condensed", Barlow, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -555,14 +555,16 @@ function labelTex(txt) {
 function buildRings() {
   ringGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== poleMat) { if (o.material.map && o.material.map !== checkTex) o.material.map.dispose(); o.material.dispose(); } });
   ringGroup.clear(); rings = [];
-  const C = S.COURSES[cfg.course]; if (!C) return;
-  C.gates.forEach((g, i) => {
-    const last = i === C.gates.length - 1, tube = Math.max(0.3, g.r * 0.07);
+  ringFlip = spawnOpts().yaw === 0; // vzlet na východ → zrcadlová dráha, START je vždy před modelem
+  const C = S.COURSES[cfg.course]; gates = C ? (ringFlip ? C.gatesE : C.gates) : []; if (!C) return;
+  gates.forEach((g, i) => {
+    const last = i === gates.length - 1, tube = Math.max(0.3, g.r * 0.07);
     const grp = new THREE.Group(); grp.position.set(g.c[0], g.c[1], g.c[2]); grp.rotation.y = Math.atan2(g.n[0], g.n[2]);
     const mat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, map: last ? checkTex : null });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(g.r + tube, tube, 12, 64), mat); grp.add(ring);
     const bottom = g.r + 2 * tube, L = g.c[1] - bottom - S.terrainH(g.c[0], g.c[2]);
-    if (L > 0.3) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, L, 6), poleMat); pole.position.y = -bottom - L / 2; pole.receiveShadow = true; grp.add(pole); }
+    // nad vzletovou dráhou bez sloupku
+    if (L > 0.3 && !(Math.abs(g.c[0]) < 102 && Math.abs(g.c[2]) < 11)) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, L, 6), poleMat); pole.position.y = -bottom - L / 2; pole.receiveShadow = true; grp.add(pole); }
     const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(i === 0 ? 'START' : last ? 'CÍL' : String(i + 1)), transparent: true, depthWrite: false }));
     const ls = Math.max(2.4, g.r * 0.9); lab.scale.set(ls * 8 / 3, ls, 1); lab.position.y = bottom + ls * 0.6; grp.add(lab);
     ringGroup.add(grp); rings.push({ grp, ring, mat, lab });
@@ -588,10 +590,11 @@ function loadModel(id) {
   modelId = id; cfg.model = id; save();
   if (craft) disposeCraft(craft);
   craft = buildCraft(id); scene.add(craft.root);
-  P = S.create(id, spawnOpts()); thrState = 0; camInit = true; hideMsg(); raceReset();
+  P = S.create(id, spawnOpts()); syncRings(); thrState = 0; camInit = true; hideMsg(); raceReset();
   $('tName').textContent = S.MODELS[id].name; $('mDesc').textContent = S.MODELS[id].desc;
 }
-function resetFlight() { S.reset(P, spawnOpts()); thrState = 0; camInit = true; hideMsg(); raceReset(); for (let i = ownPool.from; i < ownPool.from + ownPool.n; i++) puffs[i].age = 99; ownSmoke.on = false; }
+function syncRings() { if ((spawnOpts().yaw === 0) !== ringFlip) buildRings(); } // vítr otočil směr vzletu
+function resetFlight() { syncRings(); S.reset(P, spawnOpts()); thrState = 0; camInit = true; hideMsg(); raceReset(); for (let i = ownPool.from; i < ownPool.from + ownPool.n; i++) puffs[i].age = 99; ownSmoke.on = false; }
 
 // ---------- vstupy ----------
 const keys = {}; const kb = { ail: 0, ele: 0, rud: 0 }; let thrState = 0;
@@ -810,9 +813,9 @@ function setCourse(id) {
 function cycleCourse() { setCourse(CRS[(CRS.indexOf(cfg.course) + 1) % CRS.length]); flash(S.COURSES[cfg.course] ? 'Kroužky: ' + S.COURSES[cfg.course].name.toLowerCase() + ' dráha' : 'Kroužky vypnuty'); }
 function raceCheck(p0, tA, tB) {
   const C = S.COURSES[cfg.course]; if (!C || P.crashed) return;
-  if (race.next === 1) { const f0 = S.gateCross(p0, P.p, C.gates[0]); if (f0 >= 0) { race.t0 = tA + (tB - tA) * f0; gateSound(0, false); return; } } // znovu přes START = nový pokus
-  const i = race.next, f = S.gateCross(p0, P.p, C.gates[i]); if (f < 0) return;
-  const t = tA + (tB - tA) * f, last = i === C.gates.length - 1;
+  if (race.next === 1) { const f0 = S.gateCross(p0, P.p, gates[0]); if (f0 >= 0) { race.t0 = tA + (tB - tA) * f0; gateSound(0, false); return; } } // znovu přes START = nový pokus
+  const i = race.next, f = S.gateCross(p0, P.p, gates[i]); if (f < 0) return;
+  const t = tA + (tB - tA) * f, last = i === gates.length - 1;
   if (i === 0) { race.run = true; race.t0 = t; race.res = null; race.note = ''; race.winT = 0; }
   gateSound(i, last);
   if (!last) { race.next++; return; }
@@ -847,7 +850,7 @@ function updateRace(dt) {
   el.hidden = !C; if (!C) { $('gArrow').hidden = true; return; }
   styleRings(S.env.t);
   if (race.winT > 0) race.winT -= dt;
-  const N = C.gates.length, g = C.gates[race.next], best = bestOf(cfg.course, modelId), r = race.res;
+  const N = gates.length, g = gates[race.next], best = bestOf(cfg.course, modelId), r = race.res;
   const dist = Math.round(Math.hypot(g.c[0] - P.p[0], g.c[1] - P.p[1], g.c[2] - P.p[2])) + ' m';
   gateArrow(g);
   let gate, time, sub;

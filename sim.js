@@ -314,27 +314,32 @@
   // ---------- dráhy s kroužky ----------
   // Kroužek: [x, z, výška nad terénem, poloměr, (směr průletu ve stupních: 0 = +X/východ, 90 = +Z/jih)].
   // Bez směru se kroužek natočí podle spojnice sousedních kroužků. Proletět jde oběma směry.
-  // Všechny leží před plotem (z < 0), do 230 m od pilota a mimo les.
+  // Dráhy jsou kreslené pro vzlet na západ (−X); START leží na prodloužení dráhy, kam model po vzletu
+  // přirozeně stoupá. Při vzletu na východ se použije zrcadlová verze (gatesE).
+  // Všechny leží před plotem (z < 15), do 230 m od pilota a mimo les.
   const COURSE_DEF = {
-    easy: { name: 'Lehká', desc: 'Šest velkých kroužků na širokém oválu, mírné zatáčky ve stálé výšce.', gates: [
-      [90, -30, 14, 7], [0, -25, 15, 7], [-100, -50, 18, 7], [-85, -130, 22, 7], [40, -140, 22, 7], [125, -90, 16, 7]] },
+    easy: { name: 'Lehká', desc: 'Šest velkých kroužků na širokém oválu, mírné zatáčky. START je rovně za vzletem.', gates: [
+      [-60, 3, 15, 7, 180], [-140, -45, 18, 7], [-90, -125, 22, 7], [30, -140, 22, 7], [125, -90, 18, 7], [100, -15, 15, 7]] },
     medium: { name: 'Střední', desc: 'Osm kroužků do osmičky, střídá výšku 10 až 32 m a utahuje zatáčky.', gates: [
-      [105, -35, 10, 4.5], [30, -60, 15, 4.5], [-40, -100, 25, 4.5], [-120, -95, 32, 4.5],
-      [-110, -20, 14, 4.5], [-30, -40, 10, 4.5], [40, -100, 20, 4.5], [125, -125, 30, 4.5]] },
-    hard: { name: 'Těžká', desc: 'Nízký slalom nad dráhou, stoupavá zatáčka, střemhlav dolů a přemet dvěma kroužky nad sebou (ten zvládne jen akrobat).', gates: [
-      [110, -30, 6, 3], [60, -50, 5, 3], [15, -30, 5, 3], [-30, -50, 6, 3], [-80, -35, 8, 3],
-      [-125, -90, 30, 3], [-50, -125, 40, 3], [15, -110, 15, 3], [60, -75, 8, 3, 0], [60, -75, 26, 3, 180], [140, -70, 8, 3, 0]] }
+      [-60, 3, 16, 4.5, 180], [-140, -55, 20, 4.5], [-95, -125, 28, 4.5], [0, -80, 10, 4.5],
+      [80, -30, 12, 4.5], [140, -85, 22, 4.5], [80, -140, 32, 4.5], [-30, -60, 16, 4.5]] },
+    hard: { name: 'Těžká', desc: 'Stoupavá zatáčka, střemhlav dolů, přemet dvěma kroužky nad sebou (ten zvládne jen akrobat) a nízký slalom nad dráhou.', gates: [
+      [-60, 3, 16, 3, 180], [-140, -45, 14, 3], [-110, -115, 30, 3], [-40, -130, 40, 3], [5, -85, 16, 3],
+      [60, -75, 8, 3, 0], [60, -75, 26, 3, 180], [140, -45, 8, 3], [95, -15, 5, 3], [50, -40, 5, 3], [5, -15, 5, 3], [-40, -40, 6, 3]] }
   };
-  const COURSES = {};
-  for (const id in COURSE_DEF) {
-    const c = COURSE_DEF[id], g = c.gates;
-    COURSES[id] = { id, name: c.name, desc: c.desc, gates: g.map((a, i) => {
+  function makeGates(g) {
+    return g.map((a, i) => {
       let nx, nz;
       if (a[4] !== undefined) { nx = Math.cos(a[4] * D2R); nz = Math.sin(a[4] * D2R); }
       else { const p = g[Math.max(0, i - 1)], n = g[Math.min(g.length - 1, i + 1)]; nx = n[0] - p[0]; nz = n[1] - p[1]; }
       const l = Math.hypot(nx, nz) || 1;
       return { c: [a[0], terrainH(a[0], a[1]) + a[2], a[1]], n: [nx / l, 0, nz / l], r: a[3], agl: a[2] };
-    }) };
+    });
+  }
+  const COURSES = {};
+  for (const id in COURSE_DEF) {
+    const c = COURSE_DEF[id], mirror = c.gates.map(a => [-a[0], a[1], a[2], a[3], a[4] === undefined ? undefined : 180 - a[4]]);
+    COURSES[id] = { id, name: c.name, desc: c.desc, gates: makeGates(c.gates), gatesE: makeGates(mirror) };
   }
   // Protne úsečka p0→p1 rovinu kroužku uvnitř jeho poloměru? Vrací podíl délky úsečky (0..1), jinak -1.
   function gateCross(p0, p1, g) {

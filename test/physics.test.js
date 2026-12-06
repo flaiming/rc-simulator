@@ -67,11 +67,26 @@ for (const id of ['trainer', 'aerobat']) {
   check('průlet opačným směrem', S.gateCross([1, 21, 1], [-1, 21, 1], g) > 0, '');
   check('mimo kroužek se nepočítá', S.gateCross([-1, 20, 5], [1, 20, 5], g) === -1, '');
   check('let rovnoběžně s kroužkem se nepočítá', S.gateCross([0, 20, -1], [0, 20, 1], g) === -1 && S.gateCross([-2, 20, 0], [-1, 20, 0], g) === -1, '');
-  for (const id in S.COURSES) for (const [i, k] of S.COURSES[id].gates.entries()) {
+  for (const id in S.COURSES) for (const [i, k] of [...S.COURSES[id].gates, ...S.COURSES[id].gatesE].entries()) {
     const [x, y, z] = k.c, px = -k.n[2], pz = k.n[0];
     let clear = 99; for (let a = 0; a < Math.PI * 2; a += 0.1) { const s = Math.cos(a) * k.r, h = y + Math.sin(a) * k.r; clear = Math.min(clear, h - S.terrainH(x + px * s, z + pz * s)); }
     const pil = Math.hypot(x, z - 24), field = Math.hypot(x / 1.7, z * 1.1);
-    if (clear < 1.5 || pil > 230 || field > 220 || z > 0) check(`${id} kroužek ${i + 1} na rozumném místě`, false, `spodek ${clear.toFixed(1)} m nad zemí, od pilota ${pil.toFixed(0)} m, pole ${field.toFixed(0)}`);
+    if (clear < 1.5 || pil > 230 || field > 220 || z > 10) check(`${id} kroužek ${i + 1} na rozumném místě`, false, `spodek ${clear.toFixed(1)} m nad zemí, od pilota ${pil.toFixed(0)} m, pole ${field.toFixed(0)}`);
+  }
+  // START leží ve směru vzletu: rovné stoupání po vzletu jím proletí (oba směry vzletu)
+  for (const east of [false, true]) for (const id of ['trainer', 'aerobat', 'glider']) {
+    const opts = east ? { x: -70, yaw: 0, handX: -2 } : { x: 70, yaw: Math.PI, handX: 2 }, hit = {};
+    const P = S.create(id, opts), sgn = east ? 1 : -1;
+    for (let i = 0; i < 600 * 15; i++) {
+      // stoupání 8° a mírné srovnání na osu STARTu (z = 3), jako když pilot míří na kroužek
+      const e = euler(P), p0 = P.p.slice(), lat = sgn * (P.p[2] - 3), latV = sgn * P.v[2]; // kladně = vpravo od směru letu
+      const bank = P.agl > 3 ? Math.max(-20, Math.min(20, (Math.max(-3, Math.min(3, -0.3 * lat)) - latV) * 6)) : 0;
+      const ail = Math.max(-0.4, Math.min(0.4, (bank - e.roll) * 0.03));
+      S.step(P, { thr: 1, ele: P.airspeed > 9 ? Math.max(-0.5, Math.min(0.5, (8 - e.pitch) * 0.04)) : 0, ail }, dt);
+      for (const c in S.COURSES) if (!hit[c] && S.gateCross(p0, P.p, (east ? S.COURSES[c].gatesE : S.COURSES[c].gates)[0]) >= 0) hit[c] = true;
+    }
+    const need = id === 'glider' ? ['easy'] : ['easy', 'medium'];
+    check(`${id} po vzletu na ${east ? 'východ' : 'západ'} proletí STARTem`, need.every(c => hit[c]), 'trefil: ' + Object.keys(hit).join(', '));
   }
   check('kroužky drah nad zemí, před plotem a mimo les', true, Object.values(S.COURSES).map(c => c.name + ' ' + c.gates.length).join(', '));
 }

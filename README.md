@@ -7,6 +7,7 @@ three.js r160 z CDN.
   vrtulový proud na ocasních plochách, downwash, automatické vyvážení VOP, kontakt se zemí,
   vítr s turbulencí, svahové stoupání a termiky. Modely: Trenér, Akrobat, Větroň.
   Taky tři dráhy s kroužky (`COURSES`: lehká, střední, těžká) a test průletu `gateCross`.
+  START leží na prodloužení vzletové dráhy; při vzletu na východ (vítr od východu) se dráha zrcadlí (`gatesE`).
 - `index.html` — scéna, modely, kamery (pilot se zoomem / za modelem / z kabiny), ovládání
   (klávesnice, virtuální páky, gamepad typu 8BitDo/Xbox se standardním rozložením, USB vysílačka s mapováním os a kalibrací), zvuk, nastavení v localStorage.
   Na telefonu (dotyková obrazovka nebo malý displej) je v liště jen Menu, Kamera a Znovu, telemetrie na šířku jde do jednoho řádku,
