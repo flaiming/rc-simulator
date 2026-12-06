@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RC letecký simulátor</title>
+<meta name="description" content="3D simulátor RC letadel v prohlížeči. Trenér, akrobat a větroň, realistická fyzika, vítr, termika i svah. Ovládání klávesnicí, gamepadem nebo RC vysílačkou.">
+<meta name="theme-color" content="#0c1712">
+<link rel="canonical" href="https://rc.oram.cz/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="cs_CZ">
+<meta property="og:site_name" content="rc.oram.cz">
+<meta property="og:url" content="https://rc.oram.cz/">
+<meta property="og:title" content="RC letecký simulátor">
+<meta property="og:description" content="Zalétejte si s RC modelem přímo v prohlížeči: trenér, akrobat i větroň, termika, svah, gamepad i RC vysílačka.">
+<meta property="og:image" content="https://rc.oram.cz/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Červenobílý RC model letadla v náklonu nad zeleným kopcem s lesem, vlevo nápis RC letecký simulátor">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RC letecký simulátor">
+<meta name="twitter:description" content="Zalétejte si s RC modelem přímo v prohlížeči: trenér, akrobat i větroň, termika, svah, gamepad i RC vysílačka.">
+<meta name="twitter:image" content="https://rc.oram.cz/og.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1712'/%3E%3Cpath d='M8 30h48v5H8zM28 14h6l2 40h-10zM22 50h18v4H22z' fill='%23fff'/%3E%3Cpath d='M8 30h10v5H8zM46 30h10v5H46z' fill='%23ff7a1a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: letní sobota na travním letišti, klidné a technické jako vysílačka v ruce
+   IDEA: displej RC vysílačky položený přes 3D krajinu, páky jsou zároveň ovládání
+   PICTURE: celá obrazovka je scéna, louka, dráha, hřeben na severu a model ve vzduchu
+   COLOUR and TYPE: tmavé sklo (#0c1712), bílý text, signální oranžová #ff7a1a, Barlow Condensed na čísla
+   LAYOUT: telemetrie vlevo nahoře, tlačítka vpravo nahoře, páky v dolních rozích, zprávy uprostřed */
+:root{color-scheme:dark;--glass:rgba(10,22,17,.62);--glass2:rgba(10,22,17,.86);--ink:#f3f6f2;--mute:#a9b8ae;--acc:#ff7a1a;--ok:#7fe08a;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#9cc3e4;color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--glass);cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+button:hover{border-color:rgba(255,255,255,.35)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1b0c00;font-weight:600}
+#hudL{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#tele{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:10px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);min-width:190px}
+#tele h2{margin:0 0 4px;font:600 18px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
+#tele dl{display:grid;grid-template-columns:auto auto;gap:0 14px;margin:0}
+#tele dt{color:var(--mute);font-size:13px}#tele dd{margin:0;text-align:right;font:600 17px/1.35 "Barlow Condensed",sans-serif;white-space:nowrap}
+#tele .wind{margin-top:4px;color:var(--mute);font-size:13px}
+#race{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 14px 9px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);min-width:190px}
+#race[hidden]{display:none}
+#race .rh{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--mute)}#race .rh b{color:var(--acc);font-weight:600}
+#race .rt{font:700 34px/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+#race .rs{font-size:13px;color:var(--mute);max-width:230px}
+#race.win{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}#race.win .rt,#race.win .rs{color:var(--ok)}
+#gArrow{position:fixed;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;pointer-events:none}
+#gArrow[hidden]{display:none}#gArrow svg{width:40px;height:40px;display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
+#bar{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
+.stk{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));width:150px;height:150px;border-radius:22px;background:var(--glass);border:1px solid var(--line);touch-action:none;cursor:grab;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.stk::before,.stk::after{content:"";position:absolute;background:var(--line)}.stk::before{left:50%;top:12px;bottom:12px;width:1px}.stk::after{top:50%;left:12px;right:12px;height:1px}
+.stk i{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#cfd8d2 60%,#7d8a82);box-shadow:0 2px 6px rgba(0,0,0,.5);left:50%;top:50%;pointer-events:none}
+.stk span{position:absolute;bottom:-1px;left:0;right:0;transform:translateY(100%);text-align:center;font-size:12px;color:var(--mute);display:none}
+#stL{left:max(16px,env(safe-area-inset-left))}#stR{right:max(16px,env(safe-area-inset-right))}
+#help{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--mute);white-space:nowrap;max-width:calc(100vw - 360px);overflow:hidden;text-overflow:ellipsis}
+#help b{color:var(--ink);font-weight:600}
+#msg{position:fixed;left:50%;top:18%;transform:translateX(-50%);text-align:center;background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:14px 20px;display:none;max-width:90vw}
+#msg strong{display:block;font:600 26px/1.1 "Barlow Condensed",sans-serif;margin-bottom:4px}
+#msg p{margin:0 0 10px;color:var(--mute)}
+.ovl{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,14,10,.45);padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.ovl.on{display:grid}
+.card{width:min(760px,100%);background:var(--glass2);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card h1{margin:0 0 6px;font:700 clamp(32px,5vw,48px)/1.05 "Barlow Condensed",sans-serif;text-wrap:balance}
+.card h3{margin:18px 0 8px;font:600 19px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.02em}
+.card p{margin:0 0 8px;color:var(--mute);max-width:62ch}
+.card.intro{width:min(840px,100%)}
+.card .lead{font-size:16px}
+.models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+#mDesc{display:none;margin:6px 0 0}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}
+.pick h3{margin-top:14px}.pick .hint{margin:6px 0 0}.pick .hint .status{font-size:13px}
+.row.nm{margin-top:0;flex-wrap:nowrap}.row.nm input{flex:1}
+.go{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin:20px 0 4px}
+.go #bGo{min-height:50px;padding:0 34px;font-size:18px;border-radius:12px}
+.go .status:empty{display:none}
+.small-only,.rot,.touch-only{display:none}
+details{border-top:1px solid var(--line);margin-top:14px}
+details+details{margin-top:0}
+summary{cursor:pointer;padding:12px 0;font:600 19px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.02em;list-style:none;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);margin-left:2px}
+details[open] summary::after{transform:rotate(-135deg) translateX(-2px)}
+details>:last-child{margin-bottom:14px}
+.models button{height:auto;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px;border-radius:14px}
+.models button b{font:600 20px/1.1 "Barlow Condensed",sans-serif}.models button small{color:var(--mute);font-size:13px;line-height:1.35}
+.models button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;font-size:14px;color:var(--mute)}
+.keys b{color:var(--ink);display:inline-block;min-width:92px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.status{font-size:14px;color:var(--mute)}.status.ok{color:var(--ok)}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 78px;gap:8px 12px;align-items:center}
+.set label{font-size:14px}.set output{text-align:right;font:600 16px "Barlow Condensed",sans-serif;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+select{min-height:36px;border-radius:8px;border:1px solid var(--line);background:#14231c;padding:0 8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:36px;backdrop-filter:none}
+.seg button[aria-pressed=true]{background:var(--acc);color:#1b0c00}
+table.gp{width:100%;border-collapse:collapse;font-size:14px}table.gp td{padding:4px 6px;border-bottom:1px solid var(--line)}
+.axes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:8px}
+.ax{font-size:12px;color:var(--mute)}.ax div{height:8px;border-radius:4px;background:rgba(255,255,255,.1);position:relative;overflow:hidden}.ax div i{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--acc)}
+table.score{margin-top:10px;max-width:520px}table.score th{font-weight:600;text-align:left;padding:4px 6px;color:var(--mute);font-size:13px;border-bottom:1px solid var(--line)}
+table.score td.cur{color:var(--acc);font-weight:600}table.score td.num{font-size:16px}
+.hint{font-size:13px;color:var(--mute);margin-top:6px}
+.origin{margin:0;padding-top:14px;border-top:1px solid var(--line)}
+.origin figcaption{font-size:13px;color:var(--mute)}
+.origin blockquote{margin:6px 0 0;padding:8px 12px;border-left:3px solid var(--acc);background:rgba(255,255,255,.05);border-radius:0 8px 8px 0;font-size:15px;color:var(--ink);font-style:italic}
+#mp{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:6px 12px 7px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);min-width:190px;max-width:240px}
+#mp[hidden]{display:none}
+#mp .mh{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--mute)}#mp .mh b{color:var(--ok);font-weight:600}
+#mp ul{list-style:none;margin:3px 0 0;padding:0;font-size:14px}#mp li{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mp li.idle{color:var(--mute)}#mp li.me{font-weight:600}#mp li small{color:var(--mute);font-weight:400;margin-left:auto;padding-left:6px}
+.dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c,#fff);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;padding:2px 9px 2px 7px;border-radius:999px;background:rgba(10,22,17,.7);border:1px solid var(--line);font:600 14px/1.3 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap;transform:translate(-9999px,0);will-change:transform}
+.tag small{font:500 12px Barlow,sans-serif;color:var(--mute)}.tag.down{opacity:.6}.tag.down span::after{content:" · havárie";font-weight:400;color:var(--mute)}
+input.name{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#14231c;padding:0 12px;width:min(260px,100%);-webkit-user-select:text;user-select:text}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#16291f;color:var(--ink);font:600 22px "Barlow Condensed",sans-serif;text-align:center;padding:20px}
+@media(max-width:700px){
+  .keys{grid-template-columns:minmax(0,1fr)}.pick{grid-template-columns:minmax(0,1fr)}
+  .stk{width:128px;height:128px;bottom:12px}#help{display:none}
+  #tele{padding:7px 10px;min-width:0}#race{padding:6px 10px;min-width:0}#race .rt{font-size:26px}#race .rs{max-width:170px}#tele dd{font-size:15px}#tele h2{font-size:16px}#tele .wind{display:none}
+  #bar button{min-height:38px;padding:0 10px;font-size:14px}
+  #mp{padding:4px 10px;min-width:0}#mp ul{display:none}.tag{font-size:13px}.tag small{display:none}
+  .set{grid-template-columns:minmax(0,1fr) 56px}.set input[type=range],.set select,.set .seg{grid-column:1/-1;order:0}
+}
+@media(max-height:520px){
+  .stk{width:120px;height:120px;bottom:10px}#hudL{gap:6px;top:8px;left:8px}
+  #tele{padding:5px 10px;min-width:150px}#tele dd{font-size:14px;line-height:1.25}#tele dt{font-size:12px}#tele h2{font-size:15px}#tele .wind{display:none}
+  #mp{padding:3px 10px;min-width:150px}#mp ul{display:none}
+  #race{padding:4px 10px 5px;min-width:150px}#race .rt{font-size:22px}#race .rs{font-size:12px;max-width:160px}#race .rh{font-size:12px}
+}
+/* malé displeje: v liště jen Menu, kamera a Znovu, zbytek je v menu; úvod se vejde na jednu obrazovku */
+@media(max-width:700px),(max-height:520px){
+  #bCrs,#bSet,#bCam .cl{display:none}.small-only{display:inline-block}
+  .models{gap:8px;margin-top:12px}.models button{padding:8px 10px}.models button small{display:none}#mDesc{display:block}
+  .go{position:sticky;bottom:calc(-1 * max(16px,env(safe-area-inset-bottom)));margin:14px -4px 0;padding:10px 4px max(10px,env(safe-area-inset-bottom));background:rgba(10,22,17,.94);border-radius:10px;z-index:1}
+  .go #bGo{flex:1 0 150px;max-width:320px}.go .rot{flex-basis:100%;margin-top:-4px}
+}
+@media(max-height:520px){
+  .card.intro{padding:14px 18px}.card.intro h1{font-size:28px;margin-bottom:0}.card .lead{display:none}
+  .pick h3{margin-top:10px;margin-bottom:6px}
+  #tele{display:flex;align-items:center;gap:12px;min-width:0}#tele h2{margin:0}
+  #tele dl{grid-template-columns:none;grid-template-rows:auto auto;grid-auto-flow:column;gap:0 10px}
+  #tele dt{font-size:11px;line-height:1.1}#tele dd{text-align:left}
+}
+/* dotykové displeje: bez nápovědy ke klávesnici, větší páky, iOS nezvětšuje stránku při psaní */
+@media(hover:none) and (pointer:coarse){
+  #help,.kb-only,#gpStat1:not(.ok){display:none}.touch-only{display:grid}
+  input.name{font-size:16px}
+  .stk{width:clamp(120px,36vmin,170px);height:clamp(120px,36vmin,170px)}.stk i{width:36px;height:36px;margin:-18px 0 0 -18px}
+}
+@media(hover:none) and (pointer:coarse) and (orientation:portrait){.rot{display:inline}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="load">Načítám 3D krajinu…<br><small style="font:400 15px Barlow,sans-serif;color:#a9b8ae">Pokud se nic nestane, nepodařilo se načíst knihovnu three.js.</small></div>
+<canvas id="c"></canvas>
+<div id="tags" aria-hidden="true"></div>
+
+<div id="hudL">
+<div id="tele" aria-live="off">
+  <h2 id="tName">Trenér</h2>
+  <dl>
+    <dt>Rychlost</dt><dd id="tSpd">0 km/h</dd>
+    <dt>Výška</dt><dd id="tAlt">0 m</dd>
+    <dt>Stoupání</dt><dd id="tVar">0,0 m/s</dd>
+    <dt>Plyn</dt><dd id="tThr">0 %</dd>
+    <dt>Let</dt><dd id="tTime">0:00</dd>
+  </dl>
+  <div class="wind" id="tWind"></div>
+</div>
+<div id="race" hidden>
+  <div class="rh"><b id="rName"></b><span id="rGate"></span></div>
+  <div class="rt" id="rTime">0:00,0</div>
+  <div class="rs" id="rSub" aria-live="polite"></div>
+</div>
+<div id="mp" hidden><div class="mh"><b>Online</b><span id="mpN"></span></div><ul id="mpL"></ul></div>
+</div>
+
+<div id="gArrow" hidden aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#ff7a1a" stroke="#fff" stroke-width="2"/><path d="M15 12l11 8-11 8z" fill="#1b0c00"/></svg></div>
+<div id="bar">
+  <button id="bModel" title="Model, jméno a dráha">Menu</button>
+  <button id="bCam" title="Přepnout kameru (C)">Kamera: pilot</button>
+  <button id="bCrs" title="Dráha s kroužky (T)">Kroužky</button>
+  <button id="bSet" title="Nastavení">Nastavení</button>
+  <button id="bReset" class="pri" title="Restart (R)">Znovu</button>
+</div>
+
+<div class="stk" id="stL"><i></i><span></span></div>
+<div class="stk" id="stR"><i></i><span></span></div>
+<div id="help"><b>Šipky</b> výškovka a křidélka · <b>A D</b> směrovka · <b>W S</b> plyn · <b>R</b> znovu · <b>C</b> kamera · <b>T</b> kroužky · <b>E</b> malé výchylky · <b>K</b> kouř · <b>P</b> pauza</div>
+
+<div id="msg"><strong id="msgT"></strong><p id="msgP"></p><button class="pri" id="msgB">Znovu (R)</button></div>
+
+<div class="ovl on" id="start">
+  <div class="card intro">
+    <h1>RC letecký simulátor</h1>
+    <p class="lead">Travní letiště pod zalesněným hřebenem, model řídíte dvěma pákami jako skutečnou vysílačkou. Přetáhnete ho, roztočíte do vývrtky i chytíte termiku.</p>
+    <div class="models" id="models"></div>
+    <p class="hint" id="mDesc"></p>
+    <div class="pick">
+      <div>
+        <h3><label for="nm1">Vaše jméno</label></h3>
+        <div class="row nm"><input id="nm1" class="name" maxlength="20" autocomplete="off" spellcheck="false"><button id="dice1" title="Vylosovat jiné jméno">Náhodné</button></div>
+        <p class="hint"><span class="status" id="mpStat1"></span> Pod tímhle jménem vás uvidí ostatní.</p>
+      </div>
+      <div>
+        <h3>Dráha s kroužky</h3>
+        <div class="seg" id="crsSeg"></div>
+        <p class="hint" id="crsDesc"></p>
+      </div>
+    </div>
+    <div class="go"><button class="pri" id="bGo">Vzlétnout</button><button id="bSet2" class="small-only">Nastavení</button><span class="status" id="gpStat1"></span><span class="hint rot">Na šířku se létá líp.</span></div>
+    <details>
+      <summary>Ovládání</summary>
+      <div class="keys kb-only">
+        <div><b>↓ / ↑</b> přitáhnout / potlačit</div>
+        <div><b>← / →</b> křidélka</div>
+        <div><b>A / D</b> směrovka (i řízení po zemi)</div>
+        <div><b>W / S</b> přidat / ubrat plyn</div>
+        <div><b>R</b> restart, <b>C</b> kamera</div>
+        <div><b>T</b> dráha s kroužky</div>
+        <div><b>E</b> malé výchylky, <b>K</b> kouř</div>
+        <div><b>P</b> pauza</div>
+      </div>
+      <div class="keys touch-only">
+        <div><b>Levá páka</b> plyn (drží polohu) a směrovka</div>
+        <div><b>Pravá páka</b> výškovka a křidélka</div>
+      </div>
+      <p class="hint">Páky v dolních rozích jdou tahat myší i prstem (režim 2: plyn vlevo, režim 1 přepnete v Nastavení). Gamepad (třeba 8BitDo) i RC vysílačku připojenou přes USB nastavíte taky v Nastavení.</p>
+    </details>
+    <details>
+      <summary>Kroužky a nejlepší časy</summary>
+      <p>Proletem prvním kroužkem se spustí stopky, posledním se zastaví. Kroužky se musí proletět popořadě, oranžový je na řadě. Havárie pokus zruší.</p>
+      <table class="gp score" id="scoreTab"></table>
+      <div class="row" style="margin-top:8px"><button id="bClr">Smazat časy</button></div>
+    </details>
+    <figure class="origin">
+      <figcaption>Simulátor vygeneroval Claude (Anthropic). Původní zadání znělo:</figcaption>
+      <blockquote>„udelej mi telecky 3d simulator ktery bude bezet v prohlizeci. Neco jako FMS jestli znas“</blockquote>
+    </figure>
+  </div>
+</div>
+
+<div class="ovl" id="settings">
+  <div class="card">
+    <h1>Nastavení</h1>
+    <h3>Počasí</h3>
+    <div class="set">
+      <label for="sWd">Vítr od</label><input type="range" id="sWd" min="0" max="345" step="15"><output id="oWd"></output>
+      <label for="sWs">Rychlost větru</label><input type="range" id="sWs" min="0" max="12" step="0.5"><output id="oWs"></output>
+      <label for="sTu">Turbulence</label><input type="range" id="sTu" min="0" max="1" step="0.05"><output id="oTu"></output>
+      <label for="sTh">Termiky</label><span><input type="checkbox" id="sTh"></span><output></output>
+    </div>
+    <p class="hint">Na svah: vítr od jihu (180°) 5–8 m/s a s větroněm leťte k hřebeni na severu. Start se vždy otočí proti větru.</p>
+    <h3>Ovládání</h3>
+    <div class="set">
+      <label>Režim pák</label><span class="seg" id="sMode"><button data-v="2">Režim 2 (plyn vlevo)</button><button data-v="1">Režim 1</button></span><output></output>
+      <label for="sEx">Exponenciála</label><input type="range" id="sEx" min="0" max="0.8" step="0.05"><output id="oEx"></output>
+      <label for="sDr">Malé výchylky</label><input type="range" id="sDr" min="0.3" max="1" step="0.05"><output id="oDr"></output>
+      <label for="sZo">Zoom pilotní kamery</label><input type="range" id="sZo" min="0" max="1" step="0.05"><output id="oZo"></output>
+      <label for="sSo">Zvuk</label><span><input type="checkbox" id="sSo"></span><output></output>
+    </div>
+    <h3>Gamepad nebo vysílačka</h3>
+    <p class="status" id="gpStat2">Ovladač nenalezen.</p>
+    <div class="set">
+      <label for="sGt">Typ ovladače</label><select id="sGt"><option value="auto">Rozpoznat automaticky</option><option value="pad">Gamepad (8BitDo, Xbox, PlayStation)</option><option value="rc">RC vysílačka</option></select><output></output>
+    </div>
+    <div id="padBox">
+      <div class="set" style="margin-top:8px">
+        <label for="sGth">Plyn na gamepadu</label><select id="sGth"><option value="stick">Páka nahoru/dolů postupně přidává a ubírá</option><option value="trigger">Pravá spoušť RT (ZR) jako plynová páka</option></select><output></output>
+      </div>
+      <p class="hint">Režim 2: levá páka plyn a směrovka, pravá páka výškovka a křidélka (v režimu 1 jsou plyn a výškovka prohozené). Tlačítka: <b>A</b> start nebo znovu po havárii, <b>Start</b> restart, <b>Y</b> kamera, <b>B</b> dráha s kroužky, <b>LB</b> malé výchylky, <b>RB</b> kouř, <b>Select</b> pauza. Gamepad má krátké páky, proto pomůže exponenciála 40–60 %.</p>
+    </div>
+    <div id="rcBox">
+      <table class="gp" id="gpMap"></table>
+      <div class="axes" id="gpAxes"></div>
+      <div class="row"><button id="bCal">Kalibrovat</button><span class="hint" id="calHint">Kalibrace: klikněte, projeďte všemi pákami do krajních poloh a klikněte na Hotovo.</span></div>
+    </div>
+    <h3>Multiplayer</h3>
+    <div class="row" style="margin-top:0"><input id="nm2" class="name" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Vaše jméno"><button id="dice2" title="Vylosovat jiné jméno">Náhodné</button><span class="status" id="mpStat2"></span></div>
+    <p class="hint">Modely ostatních jsou jen pro podívanou, nesrazíte se s nimi. Vítr si nastavuje každý sám.</p>
+    <div class="row"><button class="pri" id="bSetClose">Hotovo</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="sim.js"></script>
+<script>
+{
+'use strict';
+if (!window.THREE || !window.RCSim) {
+  document.getElementById('load').firstChild.textContent = 'Nepodařilo se načíst 3D knihovnu.';
+} else {
+const S = RCSim, D2R = Math.PI / 180, $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+// ---------- nastavení ----------
+const DEF = { name: '', model: 'trainer', course: 'easy', cam: 'pilot', mode: 2, expo: 0.3, rateLo: 0.65, lo: false, zoom: 0.6, sound: true, smoke: false,
+  wind: { from: 270, speed: 2, turb: 0.3, thermals: true },
+  gp: { type: 'auto', thrMode: 'stick', map: { ail: { axis: 0, inv: false }, ele: { axis: 1, inv: false }, thr: { axis: 2, inv: false }, rud: { axis: 3, inv: false } }, cal: {} } };
+let cfg = JSON.parse(JSON.stringify(DEF));
+try { const s = JSON.parse(localStorage.getItem('rcsim.cfg') || 'null'); if (s) cfg = Object.assign(cfg, s, { wind: Object.assign(cfg.wind, s.wind), gp: Object.assign(cfg.gp, s.gp) }); cfg.gp.type ||= 'auto'; cfg.gp.thrMode ||= 'stick'; } catch (e) {}
+if (cfg.course !== 'off' && !S.COURSES[cfg.course]) cfg.course = 'easy';
+const save = () => { try { localStorage.setItem('rcsim.cfg', JSON.stringify(cfg)); } catch (e) {} };
+const applyWind = () => { S.env.windFrom = cfg.wind.from; S.env.windSpeed = cfg.wind.speed; S.env.turb = cfg.wind.turb; S.env.thermals = cfg.wind.thermals; };
+applyWind();
+
+// ---------- renderer a scéna ----------
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const HORIZON = new THREE.Color('#cfe0ee');
+scene.fog = new THREE.Fog(HORIZON, 350, 2600);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.08, 6000);
+const SUN = new THREE.Vector3(-0.45, 0.78, 0.43).normalize();
+
+scene.add(new THREE.HemisphereLight('#bcd8f5', '#4d6b2e', 0.9));
+const sun = new THREE.DirectionalLight('#fff4e0', 2.4);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 300 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+
+// obloha
+{
+  const g = new THREE.SphereGeometry(5000, 32, 16);
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { sunDir: { value: SUN } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `varying vec3 vD; uniform vec3 sunDir;
+      void main(){ float h = clamp(vD.y,0.0,1.0);
+        vec3 zen = vec3(0.20,0.42,0.74), hor = vec3(0.80,0.87,0.93), gnd = vec3(0.55,0.62,0.55);
+        vec3 c = mix(hor, zen, pow(h,0.55)); if (vD.y<0.0) c = mix(hor, gnd, clamp(-vD.y*4.0,0.0,1.0));
+        float s = max(dot(vD, sunDir), 0.0); c += vec3(1.0,0.9,0.7)*(pow(s,800.0)*4.0 + pow(s,12.0)*0.18);
+        gl_FragColor = vec4(c,1.0); }` });
+  scene.add(new THREE.Mesh(g, m));
+}
+
+// procedurální textury
+function canvasTex(w, h, draw, rep) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
+  return t;
+}
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const grassTex = canvasTex(256, 256, (x, w, h) => {
+  x.fillStyle = '#b9b9b9'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) { const v = 150 + rnd() * 105 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 2 + rnd() * 3); }
+}, [700, 700]);
+
+// terén
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const forest = (x, z) => Math.sin(x * 0.0071 + 0.5) * Math.sin(z * 0.0083 + 1.7) + 0.5 * Math.sin(x * 0.019 + z * 0.013) + (S.terrainH(x, z) > 35 ? 0.55 : 0);
+const fieldD = (x, z) => Math.hypot(x / 1.7, z * 1.1);
+{
+  const SIZE = 4400, SEG = 320;
+  const g = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG); g.rotateX(-Math.PI / 2);
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), n = [0, 0, 0];
+  const PAL = ['#c9b45c', '#8a6a44', '#9bb04f', '#6f8f3a', '#b7a24f', '#7d9a3f'];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), y = S.terrainH(x, z); pos.setY(i, y);
+    S.terrainN(x, z, n);
+    const nz = hash(Math.floor(x / 23), Math.floor(z / 23)) * 0.08;
+    c.set('#6f9a3c').offsetHSL(nz - 0.04, 0, nz - 0.03);
+    const d = fieldD(x, z);
+    if (d < 120) c.lerp(new THREE.Color('#86b24a'), 0.6);
+    const a = 0.35, u = x * Math.cos(a) + z * Math.sin(a), v = -x * Math.sin(a) + z * Math.cos(a);
+    const pid = hash(Math.floor(u / 150), Math.floor(v / 95));
+    if (d > 300 && n[1] > 0.97 && forest(x, z) < 0.6 && pid < 0.75) c.lerp(new THREE.Color(PAL[(pid * 97 | 0) % PAL.length]), 0.75);
+    if (forest(x, z) > 0.75 && d > 220) c.lerp(new THREE.Color('#2f4a22'), 0.85);
+    if (n[1] < 0.9) c.lerp(new THREE.Color('#5d5a3c'), (0.9 - n[1]) * 3);
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: grassTex });
+  const t = new THREE.Mesh(g, m); t.receiveShadow = true; scene.add(t);
+}
+// dráha (posečený pruh)
+{
+  const tex = canvasTex(1024, 64, (x, w, h) => {
+    for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#9cc65a' : '#86b04a'; x.fillRect(0, i * h / 4, w, h / 4); }
+    for (let i = 0; i < 4000; i++) { x.fillStyle = `rgba(40,70,20,${rnd() * 0.18})`; x.fillRect(rnd() * w, rnd() * h, 2, 2); }
+  });
+  const m = new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const r = new THREE.Mesh(new THREE.PlaneGeometry(200, 20), m); r.rotation.x = -Math.PI / 2; r.position.y = 0.02; r.receiveShadow = true; scene.add(r);
+  const ps = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), new THREE.MeshLambertMaterial({ color: '#c8bb94', map: grassTex, polygonOffset: true, polygonOffsetFactor: -2 }));
+  ps.rotation.x = -Math.PI / 2; ps.position.set(-3, 0.02, 25); ps.receiveShadow = true; scene.add(ps);
+}
+// stanoviště: plot, stan, stůl, větrný rukáv
+const lambert = c => new THREE.MeshLambertMaterial({ color: c });
+function addBox(w, h, d, x, y, z, m, shadow = true) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = shadow; b.receiveShadow = true; scene.add(b); return b; }
+{
+  const wood = lambert('#8a6a45');
+  for (let x = -40; x <= 40; x += 4) addBox(0.08, 1.0, 0.08, x, 0.5, 15, wood);
+  addBox(80, 0.04, 0.04, 0, 0.9, 15, lambert('#e8e1cf'), false); addBox(80, 0.04, 0.04, 0, 0.5, 15, lambert('#e8e1cf'), false);
+  const tent = new THREE.Group(); tent.position.set(-22, 0, 30);
+  for (const [x, z] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2), lambert('#ddd')); p.position.set(x, 1.1, z); p.castShadow = true; tent.add(p); }
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1, 4), lambert('#ff7a1a')); roof.position.y = 2.7; roof.rotation.y = Math.PI / 4; roof.castShadow = true; tent.add(roof);
+  scene.add(tent);
+  addBox(1.8, 0.05, 0.8, -6, 0.75, 25, lambert('#e9e6df')); addBox(0.05, 0.75, 0.7, -6.8, 0.37, 25, lambert('#999')); addBox(0.05, 0.75, 0.7, -5.2, 0.37, 25, lambert('#999'));
+  addBox(0.6, 0.25, 0.4, -6.3, 0.9, 25, lambert('#2b3a44')); addBox(4.2, 1.5, 1.9, -16, 0.85, 38, lambert('#3d6fa8'));
+  addBox(2.6, 0.7, 1.8, -16.4, 1.9, 38, lambert('#2c4f78'));
+}
+const sock = new THREE.Group();
+{
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 5), lambert('#cfcfcf')); pole.position.set(26, 2.5, 13); pole.castShadow = true; scene.add(pole);
+  const tex = canvasTex(64, 64, (x, w, h) => { for (let i = 0; i < 5; i++) { x.fillStyle = i % 2 ? '#fff' : '#ff5a1a'; x.fillRect(0, i * h / 5, w, h / 5); } });
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.1, 1.4, 16, 1, true), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
+  cone.rotation.z = Math.PI / 2; cone.position.x = 0.7; cone.castShadow = true;
+  sock.add(cone); sock.position.set(26, 4.9, 13); scene.add(sock);
+}
+// stromy
+{
+  const trunks = [], crowns = [];
+  seed = 42;
+  for (let i = 0; i < 26000 && crowns.length < 2200; i++) {
+    const x = (rnd() - 0.5) * 3600, z = (rnd() - 0.5) * 3600, d = fieldD(x, z);
+    const f = forest(x, z), line = Math.abs(Math.sin(x * 0.011) * 90 + 260 - Math.abs(z)) < 6;
+    if (d < 230 || !(f > 0.8 || (line && rnd() < 0.5))) continue;
+    const s = 0.7 + rnd() * 0.7, y = S.terrainH(x, z), con = S.terrainH(x, z) > 30 || rnd() < 0.3;
+    trunks.push([x, y, z, s]); crowns.push([x, y, z, s, con, rnd()]);
+  }
+  const dm = new THREE.Object3D();
+  const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.28, 4, 5), lambert('#5a4532'), trunks.length);
+  trunks.forEach(([x, y, z, s], i) => { dm.position.set(x, y + 2 * s, z); dm.scale.setScalar(s); dm.rotation.set(0, 0, 0); dm.updateMatrix(); tr.setMatrixAt(i, dm.matrix); });
+  scene.add(tr);
+  const con = crowns.filter(c => c[4]), dec = crowns.filter(c => !c[4]);
+  const cm = new THREE.InstancedMesh(new THREE.ConeGeometry(2.6, 9, 7), lambert('#2f5a2c'), con.length);
+  con.forEach(([x, y, z, s, , r], i) => { dm.position.set(x, y + 7.5 * s, z); dm.scale.set(s, s * (0.9 + r * 0.4), s); dm.updateMatrix(); cm.setMatrixAt(i, dm.matrix); cm.setColorAt(i, new THREE.Color().setHSL(0.3 + r * 0.04, 0.4, 0.2 + r * 0.06)); });
+  const dmesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(3.4, 1), lambert('#ffffff'), dec.length);
+  dec.forEach(([x, y, z, s, , r], i) => { dm.position.set(x, y + 6 * s, z); dm.scale.set(s * 1.1, s, s * 1.1); dm.rotation.y = r * 6; dm.updateMatrix(); dmesh.setMatrixAt(i, dm.matrix); dmesh.setColorAt(i, new THREE.Color().setHSL(0.23 + r * 0.06, 0.45, 0.28 + r * 0.08)); });
+  scene.add(cm, dmesh);
+}
+// mraky
+{
+  const tex = canvasTex(256, 128, (x, w, h) => {
+    for (let i = 0; i < 26; i++) { const cx = w * (0.2 + rnd() * 0.6), cy = h * (0.45 + rnd() * 0.25), r = 18 + rnd() * 34;
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }
+  });
+  seed = 99;
+  for (let i = 0; i < 28; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.9, fog: false }));
+    const a = rnd() * Math.PI * 2, r = 600 + rnd() * 2200; sp.position.set(Math.cos(a) * r, 380 + rnd() * 320, Math.sin(a) * r);
+    const s = 280 + rnd() * 380; sp.scale.set(s, s / 2, 1); scene.add(sp);
+  }
+}
+
+// ---------- modely letadel ----------
+const STYLE = {
+  trainer: { main: '#f4f1ea', acc: '#e33a2c', fus: [[0.47, 0.15, 0.12, 0.02], [-0.92, 0.05, 0.035, 0.07]], canopy: [0.14, 0.12, 0.2] },
+  aerobat: { main: '#1f5fbf', acc: '#ffb000', fus: [[0.43, 0.16, 0.13, 0.02], [-0.9, 0.05, 0.035, 0.06]], canopy: [0.05, 0.1, 0.18] },
+  glider: { main: '#f6f6f2', acc: '#ff6a00', fus: [[0.45, 0.1, 0.08, 0.0], [-0.15, 0.05, 0.045, 0.02], [-1.08, 0.025, 0.02, 0.06]], canopy: [0.2, 0.05, 0.16] }
+};
+const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5, metalness: 0.05 }, o));
+function mesh(g, m, x = 0, y = 0, z = 0) { const me = new THREE.Mesh(g, m); me.position.set(x, y, z); me.castShadow = true; me.receiveShadow = true; return me; }
+function segment(a, b, m) { // zužující se trup mezi dvěma průřezy [x, výška, šířka, y]
+  const g = new THREE.BoxGeometry(1, 1, 1), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const s = p.getX(i) > 0 ? a : b; p.setXYZ(i, s[0], s[3] + p.getY(i) * s[1], p.getZ(i) * s[2]); }
+  g.computeVertexNormals(); return mesh(g, m);
+}
+let craft = null;
+function buildCraft(id, mainCol) {
+  const def = S.MODELS[id], st = STYLE[id], root = new THREE.Group(), parts = { ail: [], ele: [], rud: [] };
+  const M = std(mainCol || st.main), A = std(st.acc), DK = std('#1d1f22', { roughness: 0.7 }), GL = std('#1b2733', { roughness: 0.15, metalness: 0.3 });
+  for (let i = 0; i < st.fus.length - 1; i++) root.add(segment(st.fus[i], st.fus[i + 1], M));
+  const cn = st.canopy, can = mesh(new THREE.SphereGeometry(1, 16, 10), GL, cn[0], st.fus[0][3] + st.fus[0][1] * 0.45, 0); can.scale.set(cn[2], cn[1], st.fus[0][2] * 0.42); root.add(can);
+  // křídlo
+  const w = def.wing, half = w.span / 2, pw = half / w.panels, th = Math.max(0.018, w.chord * 0.11);
+  for (const s of [1, -1]) {
+    const hg = new THREE.Group(); hg.position.set(w.x, w.y, 0); hg.rotation.x = -s * w.dih * D2R; root.add(hg);
+    for (let i = 0; i < w.panels; i++) {
+      const zc = s * (i + 0.5) * pw, tip = i === w.panels - 1, mat = tip && id !== 'aerobat' ? A : M;
+      if (i >= w.ailFrom) {
+        hg.add(mesh(new THREE.BoxGeometry(w.chord * 0.75, th, pw), mat, -0.25 * w.chord + 0.125 * w.chord, 0, zc));
+        const pv = new THREE.Group(); pv.position.set(w.x * 0 - 0.5 * w.chord, 0, zc);
+        pv.add(mesh(new THREE.BoxGeometry(w.chord * 0.25, th * 0.6, pw * 0.96), A, -0.125 * w.chord, 0, 0)); hg.add(pv);
+        parts.ail.push([pv, -s * w.ailMax * D2R]);
+      } else hg.add(mesh(new THREE.BoxGeometry(w.chord, th, pw), mat, -0.25 * w.chord, 0, zc));
+    }
+  }
+  // VOP
+  const sp = def.stab, sg = new THREE.Group(); sg.position.set(sp.x, sp.y, 0); root.add(sg);
+  sg.add(mesh(new THREE.BoxGeometry(sp.chord * 0.65, 0.012, sp.span), id === 'glider' ? M : A, -0.25 * sp.chord + 0.175 * sp.chord, 0, 0));
+  const ep = new THREE.Group(); ep.position.x = -0.4 * sp.chord; ep.add(mesh(new THREE.BoxGeometry(sp.chord * 0.35, 0.008, sp.span * 0.98), A, -0.175 * sp.chord, 0, 0)); sg.add(ep);
+  parts.ele.push([ep, -sp.max * D2R]);
+  // SOP
+  const fn = def.fin, fg = new THREE.Group(); fg.position.set(fn.x, fn.y, 0); root.add(fg);
+  fg.add(mesh(new THREE.BoxGeometry(fn.chord * 0.6, fn.h, 0.01), A, -0.25 * fn.chord + 0.2 * fn.chord, 0, 0));
+  const rp = new THREE.Group(); rp.position.x = -0.35 * fn.chord; rp.add(mesh(new THREE.BoxGeometry(fn.chord * 0.4, fn.h * 0.98, 0.008), M, -0.2 * fn.chord, 0, 0)); fg.add(rp);
+  parts.rud.push([rp, -fn.max * D2R]);
+  // motor a vrtule
+  const mo = def.motor, sc = mesh(new THREE.ConeGeometry(0.035, 0.07, 16), A, mo.x + 0.035, st.fus[0][3], 0); sc.rotation.z = -Math.PI / 2; root.add(sc);
+  const prop = new THREE.Group(); prop.position.set(mo.x, st.fus[0][3], 0);
+  const blades = new THREE.Group(); blades.add(mesh(new THREE.BoxGeometry(0.006, mo.D, 0.022), DK)); prop.add(blades);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(mo.D / 2, 32), new THREE.MeshBasicMaterial({ color: '#222', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+  disc.rotation.y = Math.PI / 2; prop.add(disc); root.add(prop);
+  // podvozek
+  for (const g of def.gear) {
+    if (g[3] === 2) continue;
+    const tail = g[3] === 1 && g[0] < 0, r = tail ? 0.02 : 0.04;
+    const wh = mesh(new THREE.CylinderGeometry(r, r, 0.02, 14), DK, g[0], g[1] + r, g[2]); wh.rotation.x = Math.PI / 2; root.add(wh);
+    if (!tail) { const top = st.fus[0][3] - 0.04, L = top - (g[1] + r); const leg = mesh(new THREE.BoxGeometry(0.012, L, 0.012), DK, g[0], g[1] + r + L / 2, g[2] * 0.6); leg.rotation.x = -Math.atan2(g[2] * 0.4, L) * 1; root.add(leg); }
+  }
+  root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return { root, parts, blades, disc, def };
+}
+
+// ---------- kouř ----------
+// Obláčky vznikají stálým tempem SMOKE_HZ (nezávisle na snímkové frekvenci) a žijí 6 s.
+// Vlastní model má svou část zásoby, takže ho kouř ostatních pilotů nikdy nepřebije.
+const SMOKE_HZ = 45, SMOKE_OWN = 300, SMOKE_N = 1200, smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.35, 0), new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false }), SMOKE_N);
+smoke.frustumCulled = false; scene.add(smoke);
+const puffs = Array.from({ length: SMOKE_N }, () => ({ p: new THREE.Vector3(), age: 99 }));
+const sdm = new THREE.Object3D(), smkTail = new THREE.Vector3();
+const smokePool = (from, to) => ({ from, n: to - from, i: 0 });
+const ownPool = smokePool(0, SMOKE_OWN), otherPool = smokePool(SMOKE_OWN, SMOKE_N);
+const smokeEmitter = () => ({ acc: 0, prev: new THREE.Vector3(), on: false });
+function smokeEmit(em, root, dt, pool) {
+  smkTail.set(-0.6, 0, 0).applyQuaternion(root.quaternion).add(root.position);
+  if (!em.on) { em.on = true; em.acc = 1; em.prev.copy(smkTail); }
+  em.acc += dt * SMOKE_HZ;
+  const n = Math.min(Math.floor(em.acc), 20);
+  // obláčky rozložené po dráze mezi minulým a tímto snímkem, starší o kus dál
+  for (let k = 1; k <= n; k++) { const pf = puffs[pool.from + pool.i++ % pool.n], f = k / n; pf.p.lerpVectors(em.prev, smkTail, f); pf.age = (1 - f) * dt; }
+  em.acc -= Math.floor(em.acc); em.prev.copy(smkTail);
+}
+const ownSmoke = smokeEmitter();
+
+// ---------- kroužky ----------
+const ringGroup = new THREE.Group(); scene.add(ringGroup);
+const checkTex = canvasTex(64, 8, (x, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { x.fillStyle = (i + j) % 2 ? '#1d1f22' : '#ffffff'; x.fillRect(i * 4, j * 4, 4, 4); } }, [2, 1]);
+const poleMat = lambert('#e8e1cf');
+let rings = [];
+function labelTex(txt) {
+  return canvasTex(256, 96, (x, w, h) => {
+    x.font = '700 72px "Barlow Condensed", Barlow, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 10; x.strokeStyle = 'rgba(10,22,17,.85)'; x.strokeText(txt, w / 2, h / 2 + 4); x.fillStyle = '#fff'; x.fillText(txt, w / 2, h / 2 + 4);
+  });
+}
+function buildRings() {
+  ringGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== poleMat) { if (o.material.map && o.material.map !== checkTex) o.material.map.dispose(); o.material.dispose(); } });
+  ringGroup.clear(); rings = [];
+  const C = S.COURSES[cfg.course]; if (!C) return;
+  C.gates.forEach((g, i) => {
+    const last = i === C.gates.length - 1, tube = Math.max(0.3, g.r * 0.07);
+    const grp = new THREE.Group(); grp.position.set(g.c[0], g.c[1], g.c[2]); grp.rotation.y = Math.atan2(g.n[0], g.n[2]);
+    const mat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, map: last ? checkTex : null });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(g.r + tube, tube, 12, 64), mat); grp.add(ring);
+    const bottom = g.r + 2 * tube, L = g.c[1] - bottom - S.terrainH(g.c[0], g.c[2]);
+    if (L > 0.3) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, L, 6), poleMat); pole.position.y = -bottom - L / 2; pole.receiveShadow = true; grp.add(pole); }
+    const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(i === 0 ? 'START' : last ? 'CÍL' : String(i + 1)), transparent: true, depthWrite: false }));
+    const ls = Math.max(2.4, g.r * 0.9); lab.scale.set(ls * 8 / 3, ls, 1); lab.position.y = bottom + ls * 0.6; grp.add(lab);
+    ringGroup.add(grp); rings.push({ grp, ring, mat, lab });
+  });
+}
+const RING_COL = { next: new THREE.Color('#ff7a1a'), done: new THREE.Color('#7fe08a'), wait: new THREE.Color('#ffffff') };
+function styleRings(t) {
+  rings.forEach((r, i) => {
+    const st = i === race.next ? 'next' : i < race.next ? 'done' : 'wait';
+    r.mat.color.copy(RING_COL[st]);
+    r.mat.opacity = st === 'next' ? 1 : st === 'done' ? 0.3 : i === race.next + 1 ? 0.75 : 0.4;
+    r.ring.scale.setScalar(st === 'next' ? 1 + 0.05 * Math.sin(t * 6) : 1);
+    r.lab.visible = st !== 'done'; r.lab.material.opacity = st === 'next' ? 1 : 0.55;
+  });
+}
+
+// ---------- simulace ----------
+let P = null, modelId = S.MODELS[cfg.model] ? cfg.model : 'trainer';
+const PILOT = new THREE.Vector3(0, S.terrainH(0, 24) + 1.75, 24);
+function spawnOpts() { const east = cfg.wind.from > 0 && cfg.wind.from < 180 && cfg.wind.speed > 0.4; return east ? { x: -70, yaw: 0, handX: -2 } : { x: 70, yaw: Math.PI, handX: 2 }; }
+const disposeCraft = c => { scene.remove(c.root); c.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); };
+function loadModel(id) {
+  modelId = id; cfg.model = id; save();
+  if (craft) disposeCraft(craft);
+  craft = buildCraft(id); scene.add(craft.root);
+  P = S.create(id, spawnOpts()); thrState = 0; camInit = true; hideMsg(); raceReset();
+  $('tName').textContent = S.MODELS[id].name; $('mDesc').textContent = S.MODELS[id].desc;
+}
+function resetFlight() { S.reset(P, spawnOpts()); thrState = 0; camInit = true; hideMsg(); raceReset(); for (let i = ownPool.from; i < ownPool.from + ownPool.n; i++) puffs[i].age = 99; ownSmoke.on = false; }
+
+// ---------- vstupy ----------
+const keys = {}; const kb = { ail: 0, ele: 0, rud: 0 }; let thrState = 0;
+const vs = { L: { x: 0, y: 0, on: false }, R: { x: 0, y: 0, on: false } };
+let gp = { ok: false, id: '', axes: [], btn: [], prev: [], pad: false, active: false, base: null, blocked: false }, calib = null;
+const togglePause = () => { paused = !paused; paused ? showMsg('Pauza', 'Pokračujte klávesou P nebo tlačítkem Select.', false) : hideMsg(); };
+const toggleRates = () => { cfg.lo = !cfg.lo; save(); flash(cfg.lo ? 'Malé výchylky' : 'Velké výchylky'); };
+const toggleSmoke = () => { cfg.smoke = !cfg.smoke; save(); flash(cfg.smoke ? 'Kouř zapnut' : 'Kouř vypnut'); };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+  if (e.repeat) { keys[e.code] = true; return; }
+  keys[e.code] = true;
+  if (overlayOpen()) { if (e.code === 'Enter' && $('start').classList.contains('on')) go(); if (e.code === 'Escape') closeSettings(); return; }
+  if (e.code === 'KeyR') resetFlight();
+  else if (e.code === 'KeyC') cycleCam();
+  else if (e.code === 'KeyP') togglePause();
+  else if (e.code === 'KeyE') toggleRates();
+  else if (e.code === 'KeyK') toggleSmoke();
+  else if (e.code === 'KeyT') cycleCourse();
+  else if (e.code === 'KeyM') { cfg.sound = !cfg.sound; save(); $('sSo').checked = cfg.sound; }
+  else if (e.code === 'Digit1') loadModel('trainer'); else if (e.code === 'Digit2') loadModel('aerobat'); else if (e.code === 'Digit3') loadModel('glider');
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+function stickEl(side) { return $(side === 'L' ? 'stL' : 'stR'); }
+for (const side of ['L', 'R']) {
+  const el = stickEl(side), s = vs[side];
+  const upd = e => { const r = el.getBoundingClientRect(); s.x = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * 1.15; s.y = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1) * 1.15; s.x = clamp(s.x, -1, 1); s.y = clamp(s.y, -1, 1); };
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); s.on = true; upd(e); e.preventDefault(); });
+  el.addEventListener('pointermove', e => { if (s.on) upd(e); });
+  const up = () => { s.on = false; s.x = 0; if (!throttleStick(side)) s.y = 0; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+}
+const throttleStick = side => (cfg.mode === 2 ? 'L' : 'R') === side;
+
+function readGamepad() {
+  let pads = [];
+  try { pads = navigator.getGamepads ? Array.from(navigator.getGamepads() || []) : []; } catch (e) { gp.blocked = true; gp.ok = false; return; }
+  // víc zařízení (např. přijímač + ovladač): vezmi to, které se naposledy ozvalo
+  const pad = pads.filter(p => p && p.connected !== false && p.axes && p.axes.length >= 2).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))[0];
+  if (!pad) { gp.ok = false; return; }
+  if (pad.id !== gp.id) { gp.base = null; gp.active = false; gp.prev = []; }
+  gp.ok = true; gp.id = pad.id; gp.axes = Array.from(pad.axes); gp.btn = pad.buttons.map(b => b.value);
+  gp.pad = cfg.gp.type === 'pad' || (cfg.gp.type === 'auto' && pad.mapping === 'standard');
+  if (!gp.base) gp.base = gp.axes.slice();
+  if (!gp.active && (gp.axes.some((v, i) => Math.abs(v - gp.base[i]) > 0.15) || gp.btn.some(v => v > 0.5))) gp.active = true;
+  if (gp.pad) padButtons();
+  if (calib) gp.axes.forEach((v, i) => { const c = calib[i] || (calib[i] = { min: v, max: v }); c.min = Math.min(c.min, v); c.max = Math.max(c.max, v); });
+}
+// tlačítka gamepadu (standardní rozložení: 0 A, 1 B, 3 Y, 4 LB, 5 RB, 8 Select, 9 Start)
+function padButtons() {
+  const down = i => gp.btn[i] > 0.5 && !(gp.prev[i] > 0.5);
+  if ($('start').classList.contains('on')) { if (down(0) || down(9)) go(); }
+  else if ($('settings').classList.contains('on')) { if (down(1) || down(9)) closeSettings(); }
+  else {
+    if (down(9) || (down(0) && P.crashed)) resetFlight();
+    if (down(3)) cycleCam();
+    if (down(4)) toggleRates();
+    if (down(5)) toggleSmoke();
+    if (down(1)) cycleCourse();
+    if (down(8)) togglePause();
+  }
+  gp.prev = gp.btn.slice();
+}
+const dz = v => { const a = Math.abs(v || 0); return a < 0.08 ? 0 : Math.sign(v) * Math.min(1, (a - 0.08) / 0.84); };
+function gpVal(ch) {
+  const m = cfg.gp.map[ch]; if (!m || m.axis < 0 || m.axis >= gp.axes.length) return null;
+  const raw = gp.axes[m.axis], c = cfg.gp.cal[m.axis];
+  let v = c && c.max - c.min > 0.2 ? ((raw - c.min) / (c.max - c.min)) * 2 - 1 : raw;
+  v = clamp(v, -1, 1); if (m.inv) v = -v;
+  return ch === 'thr' ? (v + 1) / 2 : (Math.abs(v) < 0.02 ? 0 : v);
+}
+const raw = { ail: 0, ele: 0, rud: 0, thr: 0 };
+function gatherInput(dt) {
+  const k = (a, b) => (keys[a] ? 1 : 0) - (keys[b] ? 1 : 0);
+  const tgt = { ail: k('ArrowRight', 'ArrowLeft'), ele: k('ArrowDown', 'ArrowUp'), rud: k('KeyD', 'KeyA') };
+  for (const ch in tgt) { const t = tgt[ch], r = (t ? 3.5 : 6) * dt; kb[ch] += clamp(t - kb[ch], -r, r); }
+  if (keys.KeyW) thrState = Math.min(1, thrState + 0.7 * dt);
+  if (keys.KeyS) thrState = Math.max(0, thrState - 0.9 * dt);
+  readGamepad();
+  const useGp = gp.ok && gp.active;
+  const L = vs.L, R = vs.R, m2 = cfg.mode === 2;
+  const usePad = useGp && gp.pad, useRc = useGp && !gp.pad;
+  if (usePad) {
+    // páky s pružinou: osy 0/1 levá, 2/3 pravá; dolů = +1 = přitáhnout
+    const a = gp.axes, LX = dz(a[0]), LY = dz(a[1]), RX = dz(a[2]), RY = dz(a[3]);
+    raw.rud = LX; raw.ail = RX; raw.ele = m2 ? RY : LY;
+    if (cfg.gp.thrMode === 'trigger') { const rt = gp.btn[7] || 0; if (rt > 0.02 || !(keys.KeyW || keys.KeyS)) thrState = rt; }
+    else thrState = clamp(thrState - (m2 ? LY : RY) * 0.8 * dt, 0, 1);
+  } else for (const ch of ['ail', 'ele', 'rud']) raw[ch] = useRc ? gpVal(ch) ?? 0 : 0;
+  raw.thr = useRc && gpVal('thr') !== null ? gpVal('thr') : thrState;
+  // virtuální páky (plynová páka drží polohu, ostatní osy se vrací na střed)
+  if (L.on) { raw.rud = L.x; if (m2) thrState = (1 - L.y) / 2; else raw.ele = L.y; }
+  if (R.on) { raw.ail = R.x; if (m2) raw.ele = R.y; else thrState = (1 - R.y) / 2; }
+  if (!useRc || gpVal('thr') === null || (m2 ? L.on : R.on) || keys.KeyW || keys.KeyS) raw.thr = thrState;
+  for (const ch of ['ail', 'ele', 'rud']) if (Math.abs(kb[ch]) > 0.01) raw[ch] = kb[ch];
+  const ex = v => v * (1 - cfg.expo) + v * v * v * cfg.expo, rate = cfg.lo ? cfg.rateLo : 1;
+  return { ail: ex(raw.ail) * rate, ele: ex(raw.ele) * rate, rud: ex(raw.rud) * rate, thr: raw.thr };
+}
+function drawSticks() {
+  const m2 = cfg.mode === 2, thrY = 1 - raw.thr * 2;
+  const L = m2 ? [raw.rud, thrY] : [raw.rud, raw.ele], R = m2 ? [raw.ail, raw.ele] : [raw.ail, thrY];
+  for (const [side, v] of [['L', L], ['R', R]]) { const i = stickEl(side).firstElementChild; i.style.left = `calc(50% + ${v[0] * 50}% - ${v[0] * 22}px)`; i.style.top = `calc(50% + ${v[1] * 50}% - ${v[1] * 22}px)`; }
+}
+
+// ---------- kamery ----------
+const CAMS = ['pilot', 'chase', 'cockpit'], CAMN = { pilot: 'pilot', chase: 'za modelem', cockpit: 'z kabiny' };
+let camInit = true; const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+const camUi = () => { $('bCam').innerHTML = 'Kamera<span class="cl">: ' + CAMN[cfg.cam] + '</span>'; };
+function cycleCam() { cfg.cam = CAMS[(CAMS.indexOf(cfg.cam) + 1) % CAMS.length]; save(); camUi(); camInit = true; }
+const vP = new THREE.Vector3(), qP = new THREE.Quaternion(), tmpV = new THREE.Vector3(), qCock = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
+function updateCamera(dt) {
+  vP.set(P.p[0], P.p[1], P.p[2]); qP.set(P.q[1], P.q[2], P.q[3], P.q[0]);
+  const k = camInit ? 1 : 1 - Math.exp(-dt * 10);
+  if (cfg.cam === 'pilot') {
+    camera.position.copy(PILOT); camLook.lerp(vP, k);
+    camera.lookAt(camLook);
+    const dist = PILOT.distanceTo(vP), span = P.def.wing.span;
+    const auto = 2 * Math.atan(span * 3.4 / Math.max(dist, 1)) / D2R;
+    camera.fov = clamp(55 + (Math.min(55, auto) - 55) * cfg.zoom, 7, 70);
+  } else if (cfg.cam === 'chase') {
+    const fwd = tmpV.set(P.v[0], 0, P.v[2]); if (fwd.length() < 3) fwd.set(1, 0, 0).applyQuaternion(qP).setY(0);
+    fwd.normalize();
+    const want = vP.clone().addScaledVector(fwd, -4.5 - P.def.wing.span).add(new THREE.Vector3(0, 1.4, 0));
+    const gy = S.terrainH(want.x, want.z) + 0.5; if (want.y < gy) want.y = gy;
+    if (camInit) camPos.copy(want); else camPos.lerp(want, 1 - Math.exp(-dt * 3.5));
+    camera.position.copy(camPos); camLook.lerp(vP, k); camera.lookAt(camLook); camera.fov = 60;
+  } else {
+    camera.position.copy(new THREE.Vector3(0.1, 0.17, 0).applyQuaternion(qP).add(vP));
+    camera.quaternion.copy(qP).multiply(qCock); camera.fov = 75; camLook.copy(vP);
+  }
+  camInit = false; camera.updateProjectionMatrix();
+}
+
+// ---------- zvuk ----------
+let au = null;
+function initAudio() {
+  if (au) { au.ctx.resume?.(); return; }
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.8; lp.connect(out);
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g1 = ctx.createGain(), g2 = ctx.createGain();
+    o1.type = 'sawtooth'; o2.type = 'square'; g1.gain.value = 0.5; g2.gain.value = 0.18; o1.connect(g1).connect(lp); o2.connect(g2).connect(lp); o1.start(); o2.start();
+    const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.6; const ng = ctx.createGain(); ng.gain.value = 0;
+    ns.connect(bp).connect(ng).connect(ctx.destination); ns.start();
+    const vo = ctx.createOscillator(), vg = ctx.createGain(); vo.type = 'sine'; vg.gain.value = 0; vo.connect(vg).connect(ctx.destination); vo.start();
+    au = { ctx, out, lp, o1, o2, ng, bp, vo, vg, nb };
+  } catch (e) { au = null; }
+}
+let lastDist = 0;
+function updateAudio(dt, vario) {
+  if (!au) return;
+  const t = au.ctx.currentTime, on = cfg.sound && !paused && !overlayOpen();
+  const dist = Math.max(1, camera.position.distanceTo(vP)), vr = (dist - lastDist) / Math.max(dt, 1e-3); lastDist = dist;
+  const dop = clamp(343 / (343 + clamp(vr, -80, 80)), 0.7, 1.4), att = cfg.cam === 'cockpit' ? 0.5 : clamp(6 / dist, 0, 1);
+  const f = (70 + P.rpm * 380) * dop;
+  au.o1.frequency.setTargetAtTime(f, t, 0.03); au.o2.frequency.setTargetAtTime(f * 2.01, t, 0.03);
+  au.lp.frequency.setTargetAtTime(500 + P.rpm * 2600, t, 0.05);
+  // motor je slyšet jen když se točí (pod 3 % otáček plynule utichne)
+  const spin = Math.min(1, P.rpm / 0.03);
+  au.out.gain.setTargetAtTime(on && !P.crashed ? spin * (0.01 + P.rpm * 0.16) * att : 0, t, 0.05);
+  au.bp.frequency.setTargetAtTime(300 + P.airspeed * 40, t, 0.1);
+  const sw = Math.max(0, P.airspeed - 4); // šum obtékání až od 4 m/s, ne od samotného větru na zemi
+  au.ng.gain.setTargetAtTime(on ? Math.min(0.25, sw * sw * 0.0005) * att : 0, t, 0.1);
+  const beep = on && modelId === 'glider' && vario > 0.3 && !P.onGround && (au.ctx.currentTime * (2 + vario)) % 1 < 0.5;
+  au.vo.frequency.setTargetAtTime(600 + vario * 160, t, 0.02); au.vg.gain.setTargetAtTime(beep ? 0.05 : 0, t, 0.01);
+}
+function crashSound() {
+  if (!au || !cfg.sound) return;
+  const s = au.ctx.createBufferSource(), g = au.ctx.createGain(), f = au.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+  s.buffer = au.nb; g.gain.setValueAtTime(0.5, au.ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, au.ctx.currentTime + 0.7);
+  s.connect(f).connect(g).connect(au.ctx.destination); s.start(); s.stop(au.ctx.currentTime + 0.8);
+}
+
+// ---------- HUD a dialogy ----------
+let paused = false, flashT = 0;
+function showMsg(t, p, btn) { $('msgT').textContent = t; $('msgP').textContent = p; $('msgB').style.display = btn ? '' : 'none'; $('msg').style.display = 'block'; }
+function hideMsg() { $('msg').style.display = 'none'; flashT = 0; }
+function flash(t) { showMsg(t, '', false); flashT = 1.2; }
+const overlayOpen = () => $('start').classList.contains('on') || $('settings').classList.contains('on');
+const DIRS = ['od severu', 'od severovýchodu', 'od východu', 'od jihovýchodu', 'od jihu', 'od jihozápadu', 'od západu', 'od severozápadu'];
+const dirName = d => DIRS[Math.round(d / 45) % 8];
+const fmt1 = v => v.toFixed(1).replace('.', ',').replace('-0,0', '0,0');
+let varioF = 0, lastAlt = 0, hudN = 0;
+function updateHud(dt) {
+  const vario = (P.p[1] - lastAlt) / Math.max(dt, 1e-3); lastAlt = P.p[1]; varioF += (vario - varioF) * Math.min(1, dt * 2);
+  if (++hudN % 6) return varioF;
+  $('tSpd').textContent = Math.round(P.airspeed * 3.6) + ' km/h';
+  $('tAlt').textContent = Math.max(0, Math.round(P.agl)) + ' m';
+  $('tVar').textContent = (varioF > 0.05 ? '+' : '') + fmt1(varioF) + ' m/s';
+  $('tThr').textContent = Math.round(raw.thr * 100) + ' %';
+  const s = Math.floor(P.flightTime); $('tTime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  $('tWind').textContent = cfg.wind.speed > 0 ? 'Vítr ' + fmt1(cfg.wind.speed) + ' m/s ' + dirName(cfg.wind.from) + (cfg.lo ? ' · malé výchylky' : '') : 'Bezvětří' + (cfg.lo ? ' · malé výchylky' : '');
+  const kind = gp.pad ? 'Gamepad' : 'Vysílačka';
+  const txt = gp.blocked ? 'Prohlížeč tady nedovolí číst ovladač (Gamepad API). Otevřete simulátor lokálně.' : gp.ok ? kind + ': ' + gp.id + (gp.active ? '' : ' — pohněte pákou nebo stiskněte tlačítko') : 'Ovladač nenalezen — připojte gamepad nebo vysílačku a stiskněte na něm tlačítko.';
+  $('padBox').style.display = gp.pad || cfg.gp.type === 'pad' ? '' : 'none'; $('rcBox').style.display = gp.pad || cfg.gp.type === 'pad' ? 'none' : '';
+  for (const id of ['gpStat1', 'gpStat2']) { $(id).textContent = txt; $(id).classList.toggle('ok', gp.ok); }
+  if ($('settings').classList.contains('on')) drawAxes();
+  return varioF;
+}
+// ---------- závod v kroužcích ----------
+const CRS = ['off', 'easy', 'medium', 'hard'];
+const race = { next: 0, run: false, t0: 0, res: null, winT: 0, note: '' };
+let scores = {};
+try { scores = JSON.parse(localStorage.getItem('rcsim.scores') || '{}') || {}; } catch (e) {}
+const saveScores = () => { try { localStorage.setItem('rcsim.scores', JSON.stringify(scores)); } catch (e) {} };
+const bestOf = (crs, mid) => (scores[crs + '|' + mid] || [])[0]?.t;
+const fmtT = (t, dec) => { const f = 10 ** dec, u = Math.floor(t * f + 1e-6), m = Math.floor(u / (60 * f)), r = u - m * 60 * f; return m + ':' + String(Math.floor(r / f)).padStart(2, '0') + ',' + String(r % f).padStart(dec, '0'); };
+function raceReset(note) { race.next = 0; race.run = false; race.note = note || ''; }
+function setCourse(id) {
+  cfg.course = id; save(); raceReset(); race.res = null; buildRings(); courseUi();
+}
+function cycleCourse() { setCourse(CRS[(CRS.indexOf(cfg.course) + 1) % CRS.length]); flash(S.COURSES[cfg.course] ? 'Kroužky: ' + S.COURSES[cfg.course].name.toLowerCase() + ' dráha' : 'Kroužky vypnuty'); }
+function raceCheck(p0, tA, tB) {
+  const C = S.COURSES[cfg.course]; if (!C || P.crashed) return;
+  if (race.next === 1) { const f0 = S.gateCross(p0, P.p, C.gates[0]); if (f0 >= 0) { race.t0 = tA + (tB - tA) * f0; gateSound(0, false); return; } } // znovu přes START = nový pokus
+  const i = race.next, f = S.gateCross(p0, P.p, C.gates[i]); if (f < 0) return;
+  const t = tA + (tB - tA) * f, last = i === C.gates.length - 1;
+  if (i === 0) { race.run = true; race.t0 = t; race.res = null; race.note = ''; race.winT = 0; }
+  gateSound(i, last);
+  if (!last) { race.next++; return; }
+  // cíl
+  const time = t - race.t0, key = cfg.course + '|' + modelId, list = scores[key] || [], prev = list[0]?.t, e = { t: time, d: Date.now() };
+  list.push(e); list.sort((a, b) => a.t - b.t); scores[key] = list.slice(0, 5); saveScores();
+  race.res = { t: time, prev, best: prev === undefined || time < prev, rank: list.indexOf(e) + 1 };
+  race.winT = 6; raceReset(); renderScores();
+}
+function gateSound(i, fin) {
+  if (!au || !cfg.sound) return;
+  const c = au.ctx, t0 = c.currentTime, notes = fin ? [0, 4, 7, 12] : [Math.min(2 * i, 14)];
+  notes.forEach((n, k) => {
+    const o = c.createOscillator(), g = c.createGain(), s = t0 + k * 0.11;
+    o.type = 'triangle'; o.frequency.value = 660 * 2 ** (n / 12);
+    g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.2, s + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, s + (fin && k === 3 ? 0.6 : 0.22));
+    o.connect(g).connect(c.destination); o.start(s); o.stop(s + 0.7);
+  });
+}
+let raceTxt = '';
+const gV = new THREE.Vector3();
+function gateArrow(g) { // šipka na okraji obrazovky, když je další kroužek mimo záběr
+  const el = $('gArrow'); gV.set(g.c[0], g.c[1], g.c[2]).project(camera);
+  let x = gV.x, y = gV.y; const behind = gV.z > 1;
+  if (behind) { x = -x; y = -y; if (Math.hypot(x, y) < 0.05) y = -1; }
+  if (overlayOpen() || (!behind && Math.abs(x) < 0.97 && Math.abs(y) < 0.97)) { el.hidden = true; return; }
+  const W = innerWidth / 2, H = innerHeight / 2, px = x * W, py = -y * H, k = Math.min((W - 32) / Math.abs(px || 1e-6), (H - 32) / Math.abs(py || 1e-6));
+  el.hidden = false; el.style.transform = `translate(${W + px * k}px,${H + py * k}px)`; el.firstElementChild.style.transform = `rotate(${Math.atan2(py, px)}rad)`;
+}
+function updateRace(dt) {
+  const C = S.COURSES[cfg.course], el = $('race');
+  el.hidden = !C; if (!C) { $('gArrow').hidden = true; return; }
+  styleRings(S.env.t);
+  if (race.winT > 0) race.winT -= dt;
+  const N = C.gates.length, g = C.gates[race.next], best = bestOf(cfg.course, modelId), r = race.res;
+  const dist = Math.round(Math.hypot(g.c[0] - P.p[0], g.c[1] - P.p[1], g.c[2] - P.p[2])) + ' m';
+  gateArrow(g);
+  let gate, time, sub;
+  if (race.run) {
+    gate = 'kroužek ' + (race.next + 1) + '/' + N; time = fmtT(S.env.t - race.t0, 1);
+    sub = 'další za ' + dist + (best !== undefined ? ' · rekord ' + fmtT(best, 2) : '');
+  } else {
+    gate = N + ' kroužků'; time = r ? fmtT(r.t, 2) : '0:00,0';
+    if (r && r.best) sub = r.prev === undefined ? 'Cíl! První zapsaný čas.' : 'Cíl! Nový rekord, o ' + fmt1(r.prev - r.t) + ' s lepší.';
+    else if (r) sub = 'Cíl! ' + (r.rank && r.rank <= 5 ? r.rank + '. nejlepší čas' : 'Mimo top 5') + ', rekord ' + fmtT(r.prev, 2) + '.';
+    else sub = (race.note ? race.note + ' ' : '') + 'Leťte na START, ' + dist + '.';
+  }
+  el.classList.toggle('win', race.winT > 0 && !!(r && r.best));
+  const txt = C.name + gate + time + sub;
+  if (txt === raceTxt) return; raceTxt = txt;
+  $('rName').textContent = C.name + ' dráha'; $('rGate').textContent = gate; $('rTime').textContent = time; $('rSub').textContent = sub;
+}
+function courseUi() {
+  $('bCrs').textContent = 'Kroužky: ' + (S.COURSES[cfg.course] ? S.COURSES[cfg.course].name.toLowerCase() : 'vyp.');
+  for (const b of $('crsSeg').children) b.setAttribute('aria-pressed', b.dataset.v === cfg.course);
+  $('crsDesc').textContent = S.COURSES[cfg.course] ? S.COURSES[cfg.course].desc : 'Bez kroužků, jen volné létání.';
+  renderScores();
+}
+function renderScores() {
+  const ids = Object.keys(S.MODELS);
+  $('scoreTab').innerHTML = '<tr><th>Nejlepší časy</th>' + ids.map(m => `<th>${S.MODELS[m].name}</th>`).join('') + '</tr>' +
+    Object.values(S.COURSES).map(c => `<tr><td>${c.name}</td>` + ids.map(m => { const b = bestOf(c.id, m); return `<td class="num${c.id === cfg.course && m === modelId ? ' cur' : ''}">${b === undefined ? '–' : fmtT(b, 2)}</td>`; }).join('') + '</tr>').join('');
+}
+$('crsSeg').innerHTML = CRS.map(id => `<button data-v="${id}">${S.COURSES[id] ? S.COURSES[id].name : 'Volný let'}</button>`).join('');
+$('crsSeg').onclick = e => { const b = e.target.closest('button'); if (b) setCourse(b.dataset.v); };
+$('bCrs').onclick = cycleCourse;
+$('bClr').onclick = () => { if (confirm('Smazat všechny zapsané časy?')) { scores = {}; saveScores(); race.res = null; renderScores(); } };
+// výběr modelu
+$('models').innerHTML = Object.entries(S.MODELS).map(([id, m], i) => `<button data-id="${id}" aria-pressed="${id === modelId}"><b>${i + 1}. ${m.name}</b><small>${m.desc}</small></button>`).join('');
+$('models').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const x of $('models').children) x.setAttribute('aria-pressed', x === b); loadModel(b.dataset.id); renderScores(); });
+const touch = matchMedia('(hover:none) and (pointer:coarse)');
+function go() {
+  $('start').classList.remove('on'); initAudio(); canvas.focus?.(); paused = false; resetFlight();
+  // na telefonu přes celou obrazovku, ať lišta prohlížeče neubírá místo (iPhone to neumí, tam se nic nestane)
+  const r = document.documentElement, fs = r.requestFullscreen || r.webkitRequestFullscreen;
+  if (touch.matches && fs && !(document.fullscreenElement || document.webkitFullscreenElement)) try { fs.call(r)?.catch?.(() => {}); } catch (e) {}
+}
+$('bGo').onclick = go;
+$('bModel').onclick = () => { for (const x of $('models').children) x.setAttribute('aria-pressed', x.dataset.id === modelId); $('start').classList.add('on'); };
+$('bCam').onclick = cycleCam; $('bReset').onclick = resetFlight; $('msgB').onclick = resetFlight;
+$('bSet').onclick = $('bSet2').onclick = () => { $('settings').classList.add('on'); buildGpMap(); };
+function closeSettings() { $('settings').classList.remove('on'); calib = null; $('bCal').textContent = 'Kalibrovat'; }
+$('bSetClose').onclick = closeSettings;
+camUi();
+// posuvníky
+const bind = (id, get, set, show) => { const el = $(id), o = $('o' + id.slice(1)); el.value = get(); const f = () => { set(+el.value); if (o) o.textContent = show(+el.value); save(); applyWind(); }; el.addEventListener('input', f); if (o) o.textContent = show(get()); };
+bind('sWd', () => cfg.wind.from, v => cfg.wind.from = v, v => v + '° ' + ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'][Math.round(v / 45) % 8]);
+bind('sWs', () => cfg.wind.speed, v => cfg.wind.speed = v, v => fmt1(v) + ' m/s');
+bind('sTu', () => cfg.wind.turb, v => cfg.wind.turb = v, v => Math.round(v * 100) + ' %');
+bind('sEx', () => cfg.expo, v => cfg.expo = v, v => Math.round(v * 100) + ' %');
+bind('sDr', () => cfg.rateLo, v => cfg.rateLo = v, v => Math.round(v * 100) + ' %');
+bind('sZo', () => cfg.zoom, v => cfg.zoom = v, v => Math.round(v * 100) + ' %');
+$('sTh').checked = cfg.wind.thermals; $('sTh').onchange = e => { cfg.wind.thermals = e.target.checked; applyWind(); save(); };
+$('sGt').value = cfg.gp.type; $('sGt').onchange = e => { cfg.gp.type = e.target.value; gp.active = true; save(); };
+$('sGth').value = cfg.gp.thrMode; $('sGth').onchange = e => { cfg.gp.thrMode = e.target.value; save(); };
+$('sSo').checked = cfg.sound; $('sSo').onchange = e => { cfg.sound = e.target.checked; save(); };
+const segUpd = () => { for (const b of $('sMode').children) b.setAttribute('aria-pressed', +b.dataset.v === cfg.mode); $('stL').lastElementChild.textContent = cfg.mode === 2 ? 'plyn · směrovka' : 'výškovka · směrovka'; };
+$('sMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.mode = +b.dataset.v; vs.L.y = vs.R.y = 0; save(); segUpd(); };
+segUpd();
+const CHN = { ail: 'Křidélka', ele: 'Výškovka', thr: 'Plyn', rud: 'Směrovka' };
+function buildGpMap() {
+  const n = Math.max(gp.axes.length, 4);
+  $('gpMap').innerHTML = Object.keys(CHN).map(ch => `<tr><td>${CHN[ch]}</td><td><select data-ch="${ch}" aria-label="Osa pro ${CHN[ch]}">${Array.from({ length: n }, (_, i) => `<option value="${i}"${cfg.gp.map[ch].axis === i ? ' selected' : ''}>osa ${i}</option>`).join('')}</select></td><td><label><input type="checkbox" data-inv="${ch}"${cfg.gp.map[ch].inv ? ' checked' : ''}> obrátit</label></td></tr>`).join('');
+  $('gpAxes').innerHTML = gp.axes.map((_, i) => `<div class="ax">osa ${i}<div><i id="ax${i}"></i></div></div>`).join('');
+}
+$('gpMap').addEventListener('change', e => { const t = e.target; if (t.dataset.ch) cfg.gp.map[t.dataset.ch].axis = +t.value; if (t.dataset.inv) cfg.gp.map[t.dataset.inv].inv = t.checked; gp.active = true; save(); });
+function drawAxes() { if ($('gpAxes').children.length !== gp.axes.length) buildGpMap(); gp.axes.forEach((v, i) => { const el = $('ax' + i); if (el) el.style.left = (50 + v * 48) + '%'; }); }
+$('bCal').onclick = () => {
+  if (!calib) { calib = {}; $('bCal').textContent = 'Hotovo'; $('calHint').textContent = 'Projeďte všemi pákami do krajních poloh…'; }
+  else { for (const i in calib) if (calib[i].max - calib[i].min > 0.3) cfg.gp.cal[i] = calib[i]; calib = null; save(); $('bCal').textContent = 'Kalibrovat'; $('calHint').textContent = 'Kalibrace uložena.'; }
+};
+
+// ---------- multiplayer ----------
+// Server (server/mp.py) jen přeposílá polohy. Cizí modely jsou duchové bez kolizí,
+// vykreslené se zpožděním MP_DELAY a hladce proložené mezi došlými snímky.
+const ADJ = ['Rychlý', 'Tichý', 'Bystrý', 'Odvážný', 'Veselý', 'Klidný', 'Hbitý', 'Divoký', 'Šikovný', 'Statečný', 'Ospalý', 'Mlsný', 'Zvědavý', 'Vytrvalý', 'Nebojácný', 'Pečlivý'];
+const BIRD = ['Sokol', 'Orel', 'Jestřáb', 'Čáp', 'Rorýs', 'Dudek', 'Datel', 'Kos', 'Špaček', 'Výr', 'Puštík', 'Racek', 'Albatros', 'Kondor', 'Luňák', 'Krahujec', 'Strakapoud', 'Čížek'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const randName = () => pick(ADJ) + ' ' + pick(BIRD);
+// stejně jako clean_name v server/mp.py: NFC, pryč řídicí a neviditelné znaky i mezery kromě obyčejné, 20 znaků
+const cleanName = s => [...String(s || '').slice(0, 200).normalize('NFC').replace(/(?! )[\p{C}\p{Z}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 20).join('').trim();
+if (!cleanName(cfg.name)) { cfg.name = randName(); save(); }
+const MP_DELAY = 200, mpQs = new URLSearchParams(location.search);
+const mp = { ws: null, id: 0, on: false, tried: false, retry: 1, sendT: 0, nameT: 0, off: null, list: [], remotes: new Map(), uiKey: '',
+  url: (() => {
+    const o = mpQs.get('mp'); if (o === '0' || location.protocol === 'file:') return null; if (o) return o;
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return 'ws://' + location.hostname + ':8061/mp'; // lokálně běží server zvlášť
+    return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/mp';
+  })() };
+// náhodný token této záložky (jen v paměti, duplikovaná záložka dostane svůj): po výpadku sítě
+// podle něj server pozná, že jde o stejného pilota, a staré spojení zavře místo ducha
+const mpKey = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+function mpConnect() {
+  if (!mp.url || mp.ws) return;
+  let ws; try { ws = new WebSocket(mp.url + (mp.url.includes('?') ? '&' : '?') + 'k=' + mpKey); } catch (e) { mp.tried = true; mpUi(); return; }
+  mp.ws = ws;
+  ws.onopen = () => mpSendName();
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (_) { return; }
+    if (m.t === 'hello') { mp.retry = 1; mp.id = m.id; mp.on = true; mp.off = null; mpUi(); } // až tady: plný server zavře i otevřené spojení
+    else if (m.t === 'w') mpSnap(m);
+  };
+  ws.onerror = () => {};
+  ws.onclose = () => {
+    mp.ws = null; mp.on = false; mp.id = 0; mp.tried = true; mp.list = [];
+    for (const r of mp.remotes.values()) dropRemote(r); mp.remotes.clear(); mpUi();
+    setTimeout(mpConnect, mp.retry * 1000 * (0.8 + Math.random() * 0.4)); mp.retry = Math.min(mp.retry * 2, 30);
+  };
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !mp.ws) { mp.retry = 1; mpConnect(); } });
+const mpOpen = () => mp.on && mp.ws && mp.ws.readyState === 1;
+function mpSendName() { if (mp.ws && mp.ws.readyState === 1) mp.ws.send(JSON.stringify({ t: 'n', n: cfg.name })); }
+const r2 = x => Math.round(x * 100) / 100, r4 = x => Math.round(x * 1e4) / 1e4;
+function mpSend(dt) {
+  if (!mpOpen() || (mp.sendT -= dt) > 0) return;
+  mp.sendT = 0.1;
+  if (paused || overlayOpen()) return; // v menu, nastavení nebo pauze ostatním po 3 s zmizíme
+  mp.ws.send(JSON.stringify({ t: 's', m: modelId, p: P.p.map(r2), q: P.q.map(r4), v: P.crashed ? [0, 0, 0] : P.v.map(r2), d: [P.dfl.ail, P.dfl.ele, P.dfl.rud].map(r2), r: r2(P.rpm), c: P.crashed ? 1 : 0, k: cfg.smoke ? 1 : 0 }));
+}
+function mpSnap(m) {
+  const now = performance.now(), off = m.ts - now;
+  // posun serverových hodin: nejkratší zpoždění vyhrává hned, delší se dohání pomalu
+  mp.off = mp.off === null || off > mp.off ? off : mp.off + (off - mp.off) * 0.02;
+  mp.list = Array.isArray(m.ps) ? m.ps : [];
+  const seen = new Set();
+  for (const e of mp.list) {
+    if (e.id === mp.id) continue;
+    seen.add(e.id);
+    let r = mp.remotes.get(e.id);
+    if (!r) { r = { id: e.id, buf: [], craft: null, model: '', hue: e.h, name: '', tag: makeTag(), prop: 0, has: false, smk: smokeEmitter() }; mp.remotes.set(e.id, r); }
+    if (e.n !== r.name) { r.name = e.n; r.tag.querySelector('span').textContent = e.n; }
+    r.has = !!e.s;
+    if (e.s && (!r.buf.length || e.s.ts > r.buf[r.buf.length - 1].ts)) { r.buf.push(e.s); if (r.buf.length > 40) r.buf.shift(); }
+  }
+  for (const [id, r] of mp.remotes) if (!seen.has(id)) { dropRemote(r); mp.remotes.delete(id); }
+  mpUi();
+}
+function makeTag() {
+  const el = document.createElement('div'); el.className = 'tag';
+  el.append(document.createElement('i'), document.createElement('span'), document.createElement('small'));
+  el.firstChild.className = 'dot'; $('tags').append(el); return el;
+}
+const hueCss = h => `hsl(${h} 70% 55%)`;
+function dropRemote(r) {
+  r.tag.remove();
+  if (!r.craft) return;
+  disposeCraft(r.craft); r.craft = null;
+}
+const mpA = new THREE.Vector3(), mpB = new THREE.Vector3(), mpQa = new THREE.Quaternion(), mpQb = new THREE.Quaternion(), mpT = new THREE.Vector3();
+function mpUpdate(dt) {
+  const T = performance.now() + (mp.off ?? 0) - MP_DELAY, hideTags = overlayOpen(), W = innerWidth, H = innerHeight;
+  for (const r of mp.remotes.values()) {
+    const b = r.buf, vis = r.has && b.length > 0;
+    if (!vis) { r.smk.on = false; if (r.craft) r.craft.root.visible = false; r.tag.style.transform = 'translate(-9999px,0)'; continue; }
+    let i = b.length - 1; while (i > 0 && b[i].ts > T) i--;
+    if (i > 1) { b.splice(0, i - 1); i = 1; } // starší snímky už nejsou potřeba
+    const s0 = b[i], s1 = b[i + 1];
+    if (!r.craft || s0.m !== r.model) {
+      if (r.craft) { const tag = r.tag; dropRemote(r); r.tag = tag; $('tags').append(tag); }
+      r.model = s0.m; r.craft = buildCraft(s0.m, new THREE.Color().setHSL(r.hue / 360, 0.7, 0.55)); scene.add(r.craft.root);
+      r.tag.firstChild.style.setProperty('--c', hueCss(r.hue));
+    }
+    const c = r.craft, root = c.root, s = s1 || s0;
+    root.visible = true;
+    mpQa.set(s0.q[1], s0.q[2], s0.q[3], s0.q[0]);
+    const span = s1 ? (s1.ts - s0.ts) / 1000 : 0;
+    if (s1 && T >= s0.ts && span < 1) {
+      // Hermitova křivka z poloh a rychlostí, plynulá i v zatáčce
+      const u = clamp((T - s0.ts) / (s1.ts - s0.ts), 0, 1), u2 = u * u, u3 = u2 * u;
+      const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+      for (let k = 0; k < 3; k++) root.position.setComponent(k, h00 * s0.p[k] + h10 * span * s0.v[k] + h01 * s1.p[k] + h11 * span * s1.v[k]);
+      mpQb.set(s1.q[1], s1.q[2], s1.q[3], s1.q[0]); root.quaternion.slerpQuaternions(mpQa, mpQb, u);
+    } else {
+      const src = s1 && T >= s0.ts ? s1 : s0, e = s1 && T >= s0.ts ? 0 : clamp((T - s0.ts) / 1000, 0, 0.5) * (s0.c ? 0 : 1);
+      root.position.set(src.p[0] + src.v[0] * e, src.p[1] + src.v[1] * e, src.p[2] + src.v[2] * e);
+      root.quaternion.set(src.q[1], src.q[2], src.q[3], src.q[0]);
+    }
+    const dfl = { ail: s.d[0], ele: s.d[1], rud: s.d[2] };
+    for (const ch of ['ail', 'ele', 'rud']) for (const [pv, g] of c.parts[ch]) { if (ch === 'rud') pv.rotation.y = -g * dfl[ch]; else pv.rotation.z = g * dfl[ch]; }
+    r.prop += s.r * 160 * dt; c.blades.rotation.x = r.prop; c.blades.visible = s.r < 0.35; c.disc.material.opacity = clamp((s.r - 0.15) * 0.8, 0, 0.35);
+    if (s.k && !s.c && !paused) smokeEmit(r.smk, root, dt, otherPool); else r.smk.on = false;
+    // jmenovka nad modelem
+    r.tag.classList.toggle('down', !!s.c);
+    mpT.copy(root.position); mpT.y += 0.6;
+    const dist = camera.position.distanceTo(mpT); mpT.project(camera);
+    if (hideTags || mpT.z > 1 || Math.abs(mpT.x) > 1.1 || Math.abs(mpT.y) > 1.1) { r.tag.style.transform = 'translate(-9999px,0)'; continue; }
+    r.tag.lastChild.textContent = Math.round(dist) + ' m';
+    r.tag.style.transform = `translate(${((mpT.x + 1) / 2 * W).toFixed(1)}px,${((1 - mpT.y) / 2 * H).toFixed(1)}px) translate(-50%,-130%)`;
+  }
+}
+const pilots = n => n + ' ' + (n === 1 ? 'pilot' : n >= 2 && n <= 4 ? 'piloti' : 'pilotů');
+function mpUi() {
+  const n = mp.list.length, others = mp.list.filter(e => e.id !== mp.id);
+  const st = !mp.url ? 'Multiplayer je vypnutý.' : mp.on ? (n > 1 ? 'Online ' + pilots(n) + '.' : 'Připojeno, zatím tu létáte sami.') : mp.tried ? 'Multiplayer teď není dostupný, létáte sami.' : 'Připojuji k ostatním pilotům…';
+  for (const id of ['mpStat1', 'mpStat2']) { $(id).textContent = st; $(id).classList.toggle('ok', mp.on); }
+  const key = mp.on + '|' + mp.id + '|' + cfg.name + '|' + mp.list.map(e => e.id + e.n + !!e.s).join(',');
+  if (key === mp.uiKey) return; mp.uiKey = key;
+  $('mp').hidden = !mp.on;
+  if (!mp.on) return;
+  $('mpN').textContent = n > 1 ? pilots(n) : 'jen vy';
+  const ul = $('mpL'); ul.textContent = '';
+  const row = (name, h, cls, note) => { const li = document.createElement('li'), d = document.createElement('i'), sp = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--c', h); sp.textContent = name; li.append(d, sp); if (cls) li.className = cls; if (note) { const sm = document.createElement('small'); sm.textContent = note; li.append(sm); } ul.append(li); };
+  row(cfg.name, 'var(--acc)', 'me', 'vy');
+  others.slice(0, 7).forEach(e => row(e.n, hueCss(e.h), e.s ? '' : 'idle', e.s ? '' : 'v menu'));
+  if (others.length > 7) row('a další ' + (others.length - 7), 'transparent', 'idle');
+}
+// jméno: dvě pole (úvod a nastavení), obě ukazují totéž
+function setName(v, fromInput) {
+  const c = cleanName(v);
+  if (c) cfg.name = c; else if (!fromInput) cfg.name = randName();
+  save(); for (const id of ['nm1', 'nm2']) if (!fromInput || document.activeElement !== $(id)) $(id).value = cfg.name;
+  clearTimeout(mp.nameT); mp.nameT = setTimeout(mpSendName, 400); mpUi();
+}
+for (const k of ['1', '2']) {
+  const el = $('nm' + k); el.value = cfg.name;
+  el.addEventListener('input', () => setName(el.value, true));
+  el.addEventListener('change', () => setName(el.value, false));
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); el.blur(); } });
+  $('dice' + k).onclick = () => setName(randName(), false);
+}
+mpUi(); mpConnect();
+
+// ---------- hlavní smyčka ----------
+const DT = 1 / 600;
+let last = performance.now(), acc = 0, wasCrashed = false;
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+loadModel(modelId);
+buildRings(); courseUi(); document.fonts?.ready.then(buildRings);
+$('load').remove();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
+  const inp = gatherInput(dt);
+  if (!paused && !overlayOpen()) {
+    const p0 = [P.p[0], P.p[1], P.p[2]], t0 = S.env.t;
+    acc += dt; let n = 0;
+    while (acc >= DT && n < 60) { S.step(P, inp, DT); acc -= DT; n++; }
+    if (n) raceCheck(p0, t0, S.env.t);
+  } else acc = 0;
+  if (P.crashed && !wasCrashed) { crashSound(); showMsg('Havárie', P.crashMsg + '. Stiskněte R nebo tlačítko.', true); if (race.run) raceReset('Havárie, pokus se nepočítá.'); }
+  wasCrashed = P.crashed;
+  if (flashT > 0 && (flashT -= dt) <= 0) hideMsg();
+  // model
+  const c = craft;
+  c.root.position.set(P.p[0], P.p[1], P.p[2]); c.root.quaternion.set(P.q[1], P.q[2], P.q[3], P.q[0]);
+  for (const ch of ['ail', 'ele', 'rud']) for (const [pv, g] of c.parts[ch]) { if (ch === 'rud') pv.rotation.y = -g * P.dfl[ch]; else pv.rotation.z = g * P.dfl[ch]; }
+  c.blades.rotation.x = P.propAngle; c.blades.visible = P.rpm < 0.35; c.disc.material.opacity = clamp((P.rpm - 0.15) * 0.8, 0, 0.35);
+  // rukáv
+  const wv = S.windBase([0, 0, 0]); sock.rotation.set(0, Math.atan2(-wv[2], wv[0]), -(1 - Math.min(1, cfg.wind.speed / 6)) * 1.3);
+  // kouř
+  if (cfg.smoke && !P.crashed && !paused && !overlayOpen()) smokeEmit(ownSmoke, c.root, dt, ownPool); else ownSmoke.on = false;
+  for (let i = 0; i < SMOKE_N; i++) { const pf = puffs[i]; if (!paused) pf.age += dt; const a = pf.age; sdm.position.copy(pf.p); sdm.scale.setScalar(a < 6 ? 0.4 + a * 0.9 : 0); sdm.updateMatrix(); smoke.setMatrixAt(i, sdm.matrix); }
+  smoke.instanceMatrix.needsUpdate = true;
+  updateCamera(dt);
+  mpUpdate(dt); mpSend(dt);
+  sun.position.copy(vP).addScaledVector(SUN, 120); sun.target.position.copy(vP);
+  const vario = updateHud(dt); updateRace(dt); drawSticks(); updateAudio(dt, vario);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+window.sim = { mp, S, get P() { return P; }, cfg, race, setCourse, loadModel, resetFlight, renderer, scene, camera, get craft() { return craft; }, get au() { return au; } };
+}
+}
+</script>
+</body>
+</html>

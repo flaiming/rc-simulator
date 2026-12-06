@@ -1,0 +1,47 @@
+[Unit]
+Description=RC simulator multiplayer relay (rc.oram.cz/mp)
+After=network.target
+
+[Service]
+Type=simple
+# Vlastní systémový uživatel (vytvoří deploy/setup-mp.sh). Nic nezapisuje, jen
+# drží spojení v paměti; kód a venv patří flaimovi, služba je smí jen číst.
+User=rc-mp
+Group=rc-mp
+WorkingDirectory=/www/rc-mp
+ExecStart=/www/rc-mp/venv/bin/python /www/rc-mp/mp.py
+Environment=MP_HOST=127.0.0.1 MP_PORT=8061 MP_ORIGINS=https://rc.oram.cz PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=3
+MemoryMax=200M
+TasksMax=32
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+TemporaryFileSystem=/www:ro
+BindReadOnlyPaths=/www/rc-mp
+InaccessiblePaths=-/srv
+InaccessiblePaths=-/var/lib/docker
+InaccessiblePaths=-/run/docker.sock
+InaccessiblePaths=-/var/backups
+ProtectProc=invisible
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
